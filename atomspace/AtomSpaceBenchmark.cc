@@ -852,8 +852,11 @@ void AtomSpaceBenchmark::buildAtomSpace(long atomspaceSize,
     for (const Handle& h : alln) {
         // Give every atom the benchmark FloatValue under valueKey, so
         // that bm_getValue measures a hit, mirroring the old, always-
-        // present default TruthValue slot.
-        asp->set_value(h, valueKey, createFloatValue(1.0));
+        // present default TruthValue slot.  The old default TV was
+        // TruthValue::DEFAULT_TV() = SimpleTruthValue(MAX_TRUTH, 0.0),
+        // i.e. strength 1.0, confidence 0.0 ("true, but no confidence"),
+        // so carry both floats.
+        asp->set_value(h, valueKey, createFloatValue(std::vector<double>{1.0, 0.0}));
         tlbuf.addAtom(h, TLB::INVALID_UUID);
     }
 
@@ -879,7 +882,8 @@ void AtomSpaceBenchmark::buildAtomSpace(long atomspaceSize,
     HandleSeq alli;
     asp->get_handles_by_type(alli, LINK, true);
     for (const Handle& h : alli) {
-        asp->set_value(h, valueKey, createFloatValue(1.0));
+        // Same two-float default value as for the nodes above.
+        asp->set_value(h, valueKey, createFloatValue(std::vector<double>{1.0, 0.0}));
         tlbuf.addAtom(h, TLB::INVALID_UUID);
     }
 
@@ -1272,8 +1276,10 @@ timepair_t AtomSpaceBenchmark::bm_setValue()
         for (unsigned int i=0; i<Nclock; i++)
         {
             // Mirror of the old createSimpleTruthValue()+setTruthValue():
-            // make a brand-new value, then store it.
-            hs[i]->setValue(valueKey, createFloatValue(strg[i]));
+            // the old SimpleTruthValue carried two floats, strength and
+            // confidence, so carry both here (FloatValue holds a vector
+            // of doubles), and make a brand-new one each iteration.
+            hs[i]->setValue(valueKey, createFloatValue(std::vector<double>{strg[i], conf[i]}));
         }
         clock_t time_taken = clock() - t_begin;
         return timepair_t(time_taken,0);

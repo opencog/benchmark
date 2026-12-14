@@ -145,6 +145,9 @@ public:
     // more or less identical.  bm_getValue/bm_setValue get/set a
     // FloatValue under valueKey, mirroring the old getTruthValue/
     // setTruthValue (which operated on the always-present TV slot).
+    // The old SimpleTruthValue carried two floats, strength and
+    // confidence; the FloatValue carries both as well (it holds a
+    // vector of doubles).
     float chanceUseDefaultTV;
     Handle valueKey;   // canonical key for the benchmark value
     timepair_t bm_getValue();
