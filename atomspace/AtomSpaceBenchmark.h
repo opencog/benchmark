@@ -110,8 +110,10 @@ public:
     };
     BenchType testKind;
 
-    UUID UUID_begin;
-    UUID UUID_end;
+    // TLB atom slots are plain integers (TLB.h defines UUID as size_t);
+    // the old atomspace UUID type is gone.
+    size_t UUID_begin;
+    size_t UUID_end;
     typedef timepair_t (AtomSpaceBenchmark::*BMFn)();
     std::vector< BMFn > methodsToTest;
 
@@ -138,10 +140,15 @@ public:
     timepair_t bm_noop();
 
     timepair_t bm_getType();
-    // Get and set TV and AV
-    float chanceUseDefaultTV; // if set, this will use default TV for new atoms and bm_setTruthValue
-    timepair_t bm_getTruthValue();
-    timepair_t bm_setTruthValue();
+    // Get and set values.  The TruthValues are gone from the AtomSpace;
+    // the KVP/value machinery replaced them, and the code paths were
+    // more or less identical.  bm_getValue/bm_setValue get/set a
+    // FloatValue under valueKey, mirroring the old getTruthValue/
+    // setTruthValue (which operated on the always-present TV slot).
+    float chanceUseDefaultTV;
+    Handle valueKey;   // canonical key for the benchmark value
+    timepair_t bm_getValue();
+    timepair_t bm_setValue();
 
 #ifdef ZMQ_EXPERIMENT
     timepair_t bm_getTruthValueZmq();

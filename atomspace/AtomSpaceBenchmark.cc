@@ -9,13 +9,12 @@
 
 #include <opencog/util/oc_assert.h>
 #include <opencog/util/random.h>
+#include <opencog/util/exceptions.h>
 
 #include <opencog/atoms/atom_types/types.h>
 #include <opencog/atoms/base/Node.h>
 #include <opencog/atoms/base/Link.h>
-#include <opencog/atoms/truthvalue/CountTruthValue.h>
-#include <opencog/atoms/truthvalue/SimpleTruthValue.h>
-#include <opencog/atoms/truthvalue/TruthValue.h>
+#include <opencog/atoms/value/FloatValue.h>
 #include <opencog/persist/tlb/TLB.h>
 #include <opencog/guile/SchemeEval.h>
 
@@ -74,6 +73,11 @@ AtomSpaceBenchmark::AtomSpaceBenchmark()
     saveInterval = 1;
     buildTestData = false;
     chanceUseDefaultTV = 0.8f;
+    // The canonical key under which bm_getValue/bm_setValue store and
+    // fetch their FloatValue.  The old TruthValue was an implicit,
+    // always-present slot; values require a key, so pick one and use
+    // it everywhere.
+    valueKey = createNode(PREDICATE_NODE, "tv");
     doStats = false;
     testKind = BENCH_AS;
 
@@ -93,16 +97,9 @@ AtomSpaceBenchmark::~AtomSpaceBenchmark()
 // used by the AtomTable to store indexes.
 size_t AtomSpaceBenchmark::estimateOfAtomSize(Handle h)
 {
+    // The old TruthValues are gone from the AtomSpace; atoms no longer
+    // carry a TV slot, so there is nothing to add here.
     size_t total = 0;
-    if (h->getTruthValue() != TruthValue::DEFAULT_TV())
-    {
-        Type tvt = h->getTruthValue()->get_type();
-        if (tvt == SIMPLE_TRUTH_VALUE)
-            total += sizeof(SimpleTruthValue);
-        else
-        if (tvt == COUNT_TRUTH_VALUE)
-            total += sizeof(CountTruthValue);
-    }
 
     NodePtr n(NodeCast(h));
     if (n)
@@ -151,8 +148,7 @@ void AtomSpaceBenchmark::printTypeSizes()
     cout << "Atom = " << sizeof(Atom) << endl;
     cout << "Node = " << sizeof(Node) << endl;
     cout << "Link = " << sizeof(Link) << endl;
-    cout << "SimpleTruthValue = " << sizeof(SimpleTruthValue) << endl;
-    cout << "CountTruthValue = " << sizeof(CountTruthValue) << endl;
+    cout << "FloatValue = " << sizeof(FloatValue) << endl;
     cout << "IncomingSet = " << sizeof(IncomingSet) << endl;
     cout << DIVIDER_LINE << endl;
 
@@ -182,8 +178,8 @@ void AtomSpaceBenchmark::showMethods()
     /// @todo should really encapsulate each test method in a struct or class
     cout << "Methods that can be tested:" << endl;
     cout << "  getType" << endl;
-    cout << "  getTruthValue" << endl;
-    cout << "  setTruthValue" << endl;
+    cout << "  getValue" << endl;
+    cout << "  setValue" << endl;
 #ifdef ZMQ_EXPERIMENT
     cout << "  getTruthValueZMQ" << endl;
 #endif
@@ -214,9 +210,9 @@ void AtomSpaceBenchmark::setMethod(std::string methodToTest)
         foundMethod = true;
     }
 
-    if (methodToTest == "all" or methodToTest == "getTruthValue") {
-        methodsToTest.push_back( &AtomSpaceBenchmark::bm_getTruthValue);
-        methodNames.push_back("getTruthValue");
+    if (methodToTest == "all" or methodToTest == "getValue") {
+        methodsToTest.push_back( &AtomSpaceBenchmark::bm_getValue);
+        methodNames.push_back("getValue");
         foundMethod = true;
     }
 
@@ -228,9 +224,9 @@ void AtomSpaceBenchmark::setMethod(std::string methodToTest)
     }
 #endif
 
-    if (methodToTest == "all" or methodToTest == "setTruthValue") {
-        methodsToTest.push_back( &AtomSpaceBenchmark::bm_setTruthValue);
-        methodNames.push_back("setTruthValue");
+    if (methodToTest == "all" or methodToTest == "setValue") {
+        methodsToTest.push_back( &AtomSpaceBenchmark::bm_setValue);
+        methodNames.push_back("setValue");
         foundMethod = true;
     }
 
@@ -474,7 +470,10 @@ void AtomSpaceBenchmark::startBenchmark(int numThreads)
         pyev->eval(dss.str());
 #endif
 #if HAVE_GUILE
-        scm = new SchemeEval(asp);
+        // The SchemeEval constructor is protected now; the public route
+        // is the per-thread, per-atomspace singleton. It is not owned
+        // by us, so it must not be deleted after the benchmark.
+        scm = SchemeEval::get_scheme_evaluator(asp);
 #endif
         numberOfTypes = nameserver().getNumberOfClasses();
 
@@ -483,9 +482,8 @@ void AtomSpaceBenchmark::startBenchmark(int numThreads)
 
         doBenchmark(methodNames[i], methodsToTest[i]);
 
-#if HAVE_GUILE
-        delete scm;
-#endif
+        // NOTE: no "delete scm" here -- the SchemeEval singleton is not
+        // owned by the benchmark.
 #if HAVE_CYTHON
         delete pyev;
 #endif
@@ -569,24 +567,22 @@ Type AtomSpaceBenchmark::randomType(Type t)
     // Loop until we get a type that is a subclass of t, skipping TYPE_NODE
     // since that type can't handle randomly generated names. Also skip
     // BIND_LINK and other validated types since the validation will fail.
+    // The TypeChoice/interval family (TYPE_CHOICE, its subtype
+    // TYPE_INTERSECTION_LINK, and INTERVAL_LINK) is skipped as well:
+    // TypeChoice::analyze/make_interval cast children to NumberNode
+    // without null checks, so random data segfaults deep inside the
+    // signature machinery -- an exception cannot be caught there.
     do {
         candidateType = ATOM + randomGenerator->randint(numberOfTypes - ATOM - 1);
     } while (!nameserver().isA(candidateType, t) or
-        nameserver().isA(candidateType, BOOLEAN_INPUT_LINK) or
-        nameserver().isA(candidateType, BOOLEAN_OUTPUT_LINK) or
-        nameserver().isA(candidateType, CRISP_INPUT_LINK) or
-        nameserver().isA(candidateType, CRISP_OUTPUT_LINK) or
         nameserver().isA(candidateType, DEFINE_LINK) or
         nameserver().isA(candidateType, EXECUTABLE_LINK) or
         nameserver().isA(candidateType, FOREIGN_AST) or
         nameserver().isA(candidateType, FREE_LINK) or
-        nameserver().isA(candidateType, NUMERIC_INPUT_LINK) or
-        nameserver().isA(candidateType, NUMERIC_OUTPUT_LINK) or
-        nameserver().isA(candidateType, PROMISE_LINK) or
+        nameserver().isA(candidateType, INTERVAL_LINK) or
         nameserver().isA(candidateType, SCOPE_LINK) or
+        nameserver().isA(candidateType, TYPE_CHOICE) or
         nameserver().isA(candidateType, UNIQUE_LINK) or
-        nameserver().isA(candidateType, TYPE_INPUT_LINK) or
-        nameserver().isA(candidateType, TYPE_OUTPUT_LINK) or
         nameserver().isA(candidateType, TYPED_VARIABLE_LINK) or
         nameserver().isA(candidateType, VALUE_OF_LINK) or
         candidateType == NUMBER_NODE or
@@ -707,11 +703,14 @@ clock_t AtomSpaceBenchmark::makeRandomLinks()
     double p = randomGenerator->randdouble();
     Type ta[Nclock];
     HandleSeq og[Nclock];
+
+    // Scratch space for the pre-validation below; destroyed at return.
+    AtomSpacePtr scratch = createAtomSpace();
+
     for (unsigned int i = 0; i<Nclock; i++)
     {
         Type t = defaultLinkType;
         if (p < chanceOfNonDefaultLink) t = randomType(LINK);
-        ta[i] = t;
 
         size_t arity = (*poissonDistribution)(*randomGenerator);
         if (arity == 0) { ++arity; };
@@ -724,6 +723,21 @@ clock_t AtomSpaceBenchmark::makeRandomLinks()
             Handle h(getRandomHandle());
             outgoing.push_back(h);
         }
+
+        // Pre-validate each (type, outgoing) pair with a real add_link
+        // into the scratch space: construction-time signature checks
+        // and add-time checks (e.g. PresentLink/AbsentLink refuse
+        // closed handles) can throw, and neither the test-data build
+        // nor the measured add_link loop may throw.  Fall back to
+        // LIST_LINK, which validates nothing.  This happens before the
+        // measured window opens, so timings are unaffected.
+        try {
+            scratch->add_link(t, HandleSeq(outgoing));
+        } catch (const RuntimeException&) {
+            t = LIST_LINK;
+        }
+
+        ta[i] = t;
         og[i] = outgoing;
     }
 
@@ -835,8 +849,13 @@ void AtomSpaceBenchmark::buildAtomSpace(long atomspaceSize,
      * pick some, randomly, just by picking a random int. */
     HandleSeq alln;
     asp->get_handles_by_type(alln, NODE, true);
-    for (const Handle& h : alln)
+    for (const Handle& h : alln) {
+        // Give every atom the benchmark FloatValue under valueKey, so
+        // that bm_getValue measures a hit, mirroring the old, always-
+        // present default TruthValue slot.
+        asp->set_value(h, valueKey, createFloatValue(1.0));
         tlbuf.addAtom(h, TLB::INVALID_UUID);
+    }
 
     UUID_end = tlbuf.size() + UUID_PAD;
 
@@ -859,8 +878,10 @@ void AtomSpaceBenchmark::buildAtomSpace(long atomspaceSize,
     /* Place all the links into the TLB */
     HandleSeq alli;
     asp->get_handles_by_type(alli, LINK, true);
-    for (const Handle& h : alli)
+    for (const Handle& h : alli) {
+        asp->set_value(h, valueKey, createFloatValue(1.0));
         tlbuf.addAtom(h, TLB::INVALID_UUID);
+    }
 
     UUID_end = tlbuf.size() + UUID_PAD;
     testKind = saveKind;
@@ -1002,7 +1023,7 @@ timepair_t AtomSpaceBenchmark::bm_rmAtom()
 
 Handle AtomSpaceBenchmark::getRandomHandle()
 {
-    UUID ranu = UUID_begin + randomGenerator->randint(UUID_end-1-UUID_begin);
+    size_t ranu = UUID_begin + randomGenerator->randint(UUID_end-1-UUID_begin);
     Handle h(tlbuf.getAtom(ranu));
     // operator->() can return NULL when there's no atom for the uuid,
     // because the atom was deleted in a previous pass! Dohh!
@@ -1090,7 +1111,7 @@ timepair_t AtomSpaceBenchmark::bm_getType()
     return timepair_t(0,0);
 }
 
-timepair_t AtomSpaceBenchmark::bm_getTruthValue()
+timepair_t AtomSpaceBenchmark::bm_getValue()
 {
     Handle hs[Nclock];
     for (unsigned int i=0; i<Nclock; i++)
@@ -1153,7 +1174,7 @@ timepair_t AtomSpaceBenchmark::bm_getTruthValue()
     {
         clock_t t_begin = clock();
         for (unsigned int i=0; i<Nclock; i++)
-            hs[i]->getTruthValue();
+            hs[i]->getValue(valueKey);
         clock_t time_taken = clock() - t_begin;
         return timepair_t(time_taken,0);
     }
@@ -1171,7 +1192,7 @@ timepair_t AtomSpaceBenchmark::bm_getTruthValueZmq()
 }
 #endif
 
-timepair_t AtomSpaceBenchmark::bm_setTruthValue()
+timepair_t AtomSpaceBenchmark::bm_setValue()
 {
     Handle hs[Nclock];
     float strg[Nclock];
@@ -1250,8 +1271,9 @@ timepair_t AtomSpaceBenchmark::bm_setTruthValue()
         clock_t t_begin = clock();
         for (unsigned int i=0; i<Nclock; i++)
         {
-            TruthValuePtr stv(createSimpleTruthValue(strg[i], conf[i]));
-            hs[i]->setTruthValue(stv);
+            // Mirror of the old createSimpleTruthValue()+setTruthValue():
+            // make a brand-new value, then store it.
+            hs[i]->setValue(valueKey, createFloatValue(strg[i]));
         }
         clock_t time_taken = clock() - t_begin;
         return timepair_t(time_taken,0);
