@@ -79,13 +79,6 @@ ENDIF (ATOMSPACE_STORAGE_FOUND)
 #ENDIF(benchmark_FOUND)
 
 # ----------------------------------------------------------
-# Boost used to be required, for boost::tuple only. As of Dec 2026,
-# the benchmarks use std::pair/std::tuple instead, so there is no
-# Boost dependency at all. (Historical note: an older revision also
-# demanded COMPONENTS system, to paper over link errors that turned
-# out not to need it.)
-
-# ----------------------------------------------------------
 # This is required for Guile, python
 
 include(OpenCogFindGuile)
