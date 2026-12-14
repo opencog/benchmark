@@ -7,8 +7,6 @@
 #include <sys/time.h>
 #include <sys/resource.h>
 
-#include <boost/tuple/tuple_io.hpp>
-
 #include <opencog/util/oc_assert.h>
 #include <opencog/util/random.h>
 
@@ -31,13 +29,13 @@ const char* VERSION_STRING = "Version 1.1.1";
 
 namespace opencog {
 
-using namespace boost;
 using std::cout;
 using std::cerr;
 using std::flush;
 using std::endl;
 using std::clock;
 using std::time;
+using std::get;
 
 #define DIVIDER_LINE "------------------------------"
 #define PROGRESS_BAR_LENGTH 10
@@ -1894,10 +1892,9 @@ void AtomSpaceBenchmark::TimeStats::print()
 
 void AtomSpaceBenchmark::recordToFile(std::ofstream& myfile, record_t record) const
 {
-    myfile << tuples::set_open(' ');
-    myfile << tuples::set_close(' ');
-    myfile << tuples::set_delimiter(',');
-    myfile << record;
+    // The old boost tuple_io printing inserted spaces around the fields;
+    // the CSV reader in make_benchmark_graphs.py strips them anyway.
+    myfile << get<0>(record) << "," << get<1>(record) << "," << get<2>(record);
     myfile << "," << (float) get<1>(record) / CLOCKS_PER_SEC << endl;
 }
 

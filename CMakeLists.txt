@@ -79,23 +79,11 @@ ENDIF (ATOMSPACE_STORAGE_FOUND)
 #ENDIF(benchmark_FOUND)
 
 # ----------------------------------------------------------
-# Check for boost.
-
-SET(Boost_USE_STATIC_LIBS OFF)
-SET(Boost_USE_MULTITHREADED ON)
-
-# Only basic boost (for tuple) is required
-FIND_PACKAGE(Boost 1.46 REQUIRED)
-
-# *We* don't actually need Boost::system but some build fail with
-# hard-to-debug errors: `/usr/bin/ld: cannot find -lBoost::system`
-# because I guess the AtomSpace does need this!? So cave on the issue
-# and just engage the foolishness.
-FIND_PACKAGE(Boost ${MIN_BOOST} REQUIRED COMPONENTS system)
-
-IF(NOT Boost_FOUND)
-	MESSAGE(FATAL_ERROR "Boost 1.46 or newer is needed to build benchmarks!")
-ENDIF(NOT Boost_FOUND)
+# Boost used to be required, for boost::tuple only. As of Dec 2026,
+# the benchmarks use std::pair/std::tuple instead, so there is no
+# Boost dependency at all. (Historical note: an older revision also
+# demanded COMPONENTS system, to paper over link errors that turned
+# out not to need it.)
 
 # ----------------------------------------------------------
 # This is required for Guile, python

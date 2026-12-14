@@ -2,7 +2,8 @@
 #define _OPENCOG_AS_BENCHMARK_H
 
 #include <random>
-#include <boost/tuple/tuple.hpp>
+#include <tuple>
+#include <utility>
 
 #include <opencog/util/mt19937ar.h>
 
@@ -11,12 +12,10 @@
 #undef HAVE_CYTHON
 // #undef HAVE_GUILE
 
-using boost::tuple;
-
 namespace opencog
 {
 
-typedef boost::tuple<clock_t,clock_t> timepair_t;
+typedef std::pair<clock_t,clock_t> timepair_t;
 
 class PythonEval;
 class SchemeEval;
@@ -24,7 +23,7 @@ class SchemeEval;
 class AtomSpaceBenchmark
 {
     // size of AtomSpace, time taken for operation, rss memory max
-    typedef boost::tuple<size_t,clock_t,long> record_t;
+    typedef std::tuple<size_t,clock_t,long> record_t;
 
 
     struct TimeStats {
