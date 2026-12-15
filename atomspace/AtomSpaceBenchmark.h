@@ -153,10 +153,6 @@ public:
     timepair_t bm_getValue();
     timepair_t bm_setValue();
 
-#ifdef ZMQ_EXPERIMENT
-    timepair_t bm_getTruthValueZmq();
-#endif
-
     timepair_t bm_pointerCast();
     timepair_t bm_getIncomingSet();
     timepair_t bm_getIncomingSetSize();

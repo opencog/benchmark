@@ -180,9 +180,6 @@ void AtomSpaceBenchmark::showMethods()
     cout << "  getType" << endl;
     cout << "  getValue" << endl;
     cout << "  setValue" << endl;
-#ifdef ZMQ_EXPERIMENT
-    cout << "  getTruthValueZMQ" << endl;
-#endif
     cout << "  getOutgoingSet" << endl;
     cout << "  getIncomingSet" << endl;
     cout << "  getIncomingSetSize" << endl;
@@ -215,14 +212,6 @@ void AtomSpaceBenchmark::setMethod(std::string methodToTest)
         methodNames.push_back("getValue");
         foundMethod = true;
     }
-
-#ifdef ZMQ_EXPERIMENT
-    if (methodToTest == "all" or methodToTest == "getTruthValueZMQ") {
-        methodsToTest.push_back( &AtomSpaceBenchmark::bm_getTruthValueZmq);
-        methodNames.push_back("getTruthValueZMQ");
-        foundMethod = true;
-    }
-#endif
 
     if (methodToTest == "all" or methodToTest == "setValue") {
         methodsToTest.push_back( &AtomSpaceBenchmark::bm_setValue);
@@ -1185,16 +1174,6 @@ timepair_t AtomSpaceBenchmark::bm_getValue()
     }
     return timepair_t(0,0);
 }
-
-#ifdef ZMQ_EXPERIMENT
-timepair_t AtomSpaceBenchmark::bm_getTruthValueZmq()
-{
-    Handle h = getRandomHandle();
-    clock_t t_begin = clock();
-    asp->getTVZmq(h);
-    return clock() - t_begin;
-}
-#endif
 
 timepair_t AtomSpaceBenchmark::bm_setValue()
 {
