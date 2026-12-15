@@ -9,8 +9,6 @@
 
 #include <opencog/atomspace/AtomSpace.h>
 #include <opencog/atoms/atom_types/types.h>
-#undef HAVE_CYTHON
-// #undef HAVE_GUILE
 
 namespace opencog
 {
