@@ -2258,3 +2258,50 @@ The last three suggest compiler or library changes.
 gcc (Debian 12.2.0-14+deb12u1) 12.2.0
 GNU ld (GNU Binutils for Debian) 2.40
 ldd (Debian GLIBC 2.36-9+deb12u10) 2.36
+
+15 December 2026
+--------------
+New computer, `funny`:
+
+   CPU:    AMD Ryzen 9 9950X 16-Core Processor (Zen 5, family 26,
+           model 68), 16 cores / 32 threads, boost to 5.75 GHz
+   Cache:  L1d 48 KiB per core (768 KiB total), L1i 32 KiB per
+           core (512 KiB total), L2 1 MiB per core (16 MiB
+           total), L3 32 MiB per CCD, two CCDs, 64 MiB total
+   RAM:    128 GB
+   OS:     Ubuntu 26.04.1 LTS, kernel 6.12.121
+   gcc:    15.2.0 (Ubuntu 15.2.0-16ubuntu1)
+   ld      GNU ld (GNU Binutils for Ubuntu) 2.46
+   ldd:    (Ubuntu GLIBC 2.43-2ubuntu2.8) 2.43
+
+Git hashes: benchmark 47d0d78, atomspace 5830a5bc44 (installed),
+agi-bio 2f723ad.
+
+funny measurements with:
+./atomspace_bm -A -n 30000000
+
+                      -A
+    test         Dec 2026 funny
+    name           K-ops/sec
+    ----           ---------
+  noop              4.00e6
+  getType            517K
+  getValue            11.8K
+  setValue             4450
+  pointerCast         38.6K
+  getIncomingSet      11.0K
+  getIncomingSetSize  20.9K
+  getOutgoingSet     140K
+  addNode              1310
+  addLink -A            216
+  addLink -m            229
+  removeAtom           3570
+  getHandlesByType       0.605
+
+Comments:
+
+-- Best of five runs, the highest score per line item is reported
+   (the traditional procedure).
+-- The getTV/setTV era has ended: those columns are replaced by
+   getValue/setValue, which are effectively the same as getTV/setTV
+   The code path is effectively identical, performance is too.
