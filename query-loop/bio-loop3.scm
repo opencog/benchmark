@@ -15,6 +15,12 @@
 
 (include "load-data.scm")
 
+; Shared count key for the interaction-counts stats block: cog-inc-count!
+; was removed from atomspace together with CountTruthValue; cog-inc-value!
+; increments a FloatValue under this key instead.  Created once here,
+; outside the hot loop, so all threads increment under the same key.
+(define count-key (Predicate "count"))
+
 ; ------------------------------------------------------------------
 ; Define the main benchmarking routine
 
@@ -83,9 +89,9 @@
 							(define gene-pair (gdr tri))
 							(define gene-a (cog-outgoing-atom gene-pair 0))
 							(define gene-b (cog-outgoing-atom gene-pair 1))
-							(cog-inc-count! gtop 1)
-							(cog-inc-count! gene-a 1)
-							(cog-inc-count! gene-b 1))
+							(cog-inc-value! gtop count-key 1 0)
+							(cog-inc-value! gene-a count-key 1 0)
+							(cog-inc-value! gene-b count-key 1 0))
 						tri-list)
 					(cons gene-name rlen))
 				result-list))
