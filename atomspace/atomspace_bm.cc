@@ -37,7 +37,6 @@ int main(int argc, char** argv)
      "         \t(default: 0.2)\n"
      "         \t(-p impact behaviour of -S too)\n"
      "-s <int> \tSet how many atoms are created (default: 256K)\n"
-     "-d <float> \tChance of using default truth value (default: 0.8)\n"
      "-- Saving data --\n"
      "-k       \tCalculate stats (warning, this will affect rss memory reporting)\n"
      "-f       \tSave a csv file with records for every repeated event\n"
@@ -54,7 +53,7 @@ int main(int argc, char** argv)
     opterr = 0;
     benchmarker.testKind = opencog::AtomSpaceBenchmark::BENCH_AS;
 
-    while ((c = getopt (argc, argv, "tAgMCcm:ln:r:u:h:R:S:p:s:d:kfi:")) != -1) {
+    while ((c = getopt (argc, argv, "tAgMCcm:ln:r:u:h:R:S:p:s:kfi:")) != -1) {
        switch (c)
        {
            case 't':
@@ -119,9 +118,6 @@ int main(int argc, char** argv)
              break;
            case 's':
              benchmarker.atomCount = (long) atof(optarg);
-             break;
-           case 'd':
-             benchmarker.chanceUseDefaultTV = atof(optarg);
              break;
            case 'k':
              benchmarker.doStats = true;

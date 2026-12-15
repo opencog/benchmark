@@ -72,7 +72,6 @@ AtomSpaceBenchmark::AtomSpaceBenchmark()
     saveToFile = false;
     saveInterval = 1;
     buildTestData = false;
-    chanceUseDefaultTV = 0.8f;
     // The canonical key under which bm_getValue/bm_setValue store and
     // fetch their FloatValue.  The old TruthValue was an implicit,
     // always-present slot; values require a key, so pick one and use
@@ -585,19 +584,6 @@ Type AtomSpaceBenchmark::randomType(Type t)
 
 clock_t AtomSpaceBenchmark::makeRandomNodes(const std::string& csi)
 {
-#ifdef FIXME_LATER
-    // Some faction of the time, we create atoms with non-default
-    // truth values.  XXX implement this for making of links too...
-    bool useDefaultTV = (randomGenerator->randfloat() < chanceUseDefaultTV);
-    SimpleTruthValue stv(TruthValue::DEFAULT_TV());
-
-    if (not useDefaultTV) {
-        float strength = randomGenerator->randfloat();
-        float conf = randomGenerator->randfloat();
-        stv = SimpleTruthValue(strength, conf);
-    }
-#endif
-
     double p = randomGenerator->randdouble();
     Type ta[Nclock];
     std::string nn[Nclock];

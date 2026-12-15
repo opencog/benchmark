@@ -148,7 +148,6 @@ public:
     // The old SimpleTruthValue carried two floats, strength and
     // confidence; the FloatValue carries both as well (it holds a
     // vector of doubles).
-    float chanceUseDefaultTV;
     Handle valueKey;   // canonical key for the benchmark value
     timepair_t bm_getValue();
     timepair_t bm_setValue();
