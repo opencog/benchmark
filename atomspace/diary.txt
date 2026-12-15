@@ -195,6 +195,27 @@ of 0.5 atoms in them, and a std deviation of 0.5. i.e. Most links had
 one atoms in them; that's not typical. Thus, the reported numbers are
 not realistic.
 
+Dec 2026 commentary update:
+---------------------------
+All measured addNode/addLink performance depends on the size of the
+AtomSpace at the time that the particular addNode/addLink is performed.
+As a general rule, these both get slower the larger the AtomSpace.
+Since each add increases the size of the AtomSpace by one, measurement
+runs done with a larger number of reps create larger AtomSpaces, and
+thus, enlarging the number of reps will show reduced performance. This
+makes direct compares with different -n <reps> settings confusing and
+misleading, and later diary entries below reflect that confusion. I am
+adding new commentary to clarify this situation.
+
+The initial AtomSpace size is specified with the -s flag. For the 2013
+measurements, it defaults to 65536. The default -n value applied above
+is 100000 or 100K. Thus, the AtomSpace starts with 65K Atoms in it, and
+concludes with 165K Atoms. Changes to these defaults will be noted below,
+in revised commentary.
+
+The various get* measurements do NOT depend on the -n <reps> setting,
+but they will, in general, depend on the -s <size> setting.
+
 
 27 March 2013
 -------------
