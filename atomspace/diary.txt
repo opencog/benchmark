@@ -968,6 +968,33 @@ Observations:
   the results are on parity. So .. is something wrong with the -A flag?
   What could possibly be different? The remeasured results below.
 
+*** Update: Dec 2026. The WTF above is explainable by test-harness
+    mis-design effects. The test harness, in both March and Oct 2015,
+    ran the get* measurements after the add* measurements. The issue
+    is that the add* measurements significantly increase the size of
+    the AtomSpace, and the get* measurements depend on the size of
+    the AtomSpace.  Using the -m flag avoids the size inflation from
+    the add* measurements, and thus reports dramatically different
+    results.
+
+    To quantify: The March 2015 numbers use default -s 262K atoms,
+    then addNode/addLink increase the AtomSpace size by 100K each,
+    to 462K Atoms. Then the removeAtom step is run, removing 100K
+    Atoms, for a final size of 362K Atoms. Then the get* measurements
+    are done and reported on this.
+
+    The Oct 2015 numbers still use the default -s 262K, but the adds
+    each add 1M atoms, the remove eliminates 1M, for a final size of
+    1262K Atoms in the AtomSpace by the time the get* performance is
+    measured. Thus, the Oct numbers are measured on an AtomSpace that
+    is 3.5x larger. Redoing with the -m flag runs on an AtomSpace that
+    is of size 262K.
+
+    From here on, the harness is changed so that the add* measurements
+    are performed only after the gets*. In addition, there are actual
+    bugs in how the test harness is measuring time; this is fixed over
+    2 and 3 October 2015.
+
 * The addNode and removeAtom operations are unchanged by the de-uuid
   process.  That addLink got slower is disappointing, but may be due
   to the fact that, in the past, Handle comparison was done by directly
@@ -982,6 +1009,12 @@ Observations:
 Below: same as above, except remeasured with -m testName -n 2000000
 Big WTF as to  why this differs from -A
 
+*** Update: Dec 2026. See above. The differences between the -m and the
+    -A numbers are explained above. The residual difference between
+    the March -A numbers and the current -m numbers is mostly due to a
+    harness bug, together with different -n settings. (-n 100K in March
+    and -n 2M in October.)
+
                  new (master)  new (de-uuid)
                      -A           -A
    test            AtomSpace    AtomSpace
@@ -994,7 +1027,7 @@ Big WTF as to  why this differs from -A
   getOutgoingSet    1480         1520
   getIncomingSet    1149         1147
 
-Its all broken. Remeasure, below.
+Its all broken. Remeasure, below. (test harness gets fixed)
 
 ======================================================================
 2 October 2015
