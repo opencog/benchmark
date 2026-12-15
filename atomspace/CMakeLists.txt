@@ -5,8 +5,10 @@ ADD_EXECUTABLE (atomspace_bm
 	atomspace_bm.cc
 )
 
+# The benchmark does not use the persist/storage machinery; it needs
+# only the TLB (the thread-local atom buffer) from atomspace-storage.
 TARGET_LINK_LIBRARIES (atomspace_bm
-	${ATOMSPACE_STORAGE_LIBRARIES}
+	${ATOMSPACE_TLB_LIBRARY}
 	${ATOMSPACE_LIBRARIES}
 	${COGUTIL_LIBRARY}
 )
