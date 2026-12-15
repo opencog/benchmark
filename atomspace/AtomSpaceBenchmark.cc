@@ -41,6 +41,9 @@ using std::get;
 
 #define GUILE_SYMB "foo"
 #define GUILE_FUNB "fnu"
+// The scheme symbol the benchmark value key is bound to; defined once
+// per method via guile_define(BM_VALUE_KEY, valueKey).
+#define BM_VALUE_KEY "bm-value-key"
 
 TLB tlbuf;
 
@@ -531,9 +534,15 @@ void AtomSpaceBenchmark::guile_define(std::string id, Handle h)
         Arity ary = oset.size();
         ss << "(define " << id << " (cog-new-link '"
            << nameserver().getTypeName(t) << " ";
-        std::string symb = "bar";
+        // The child symbol names must be unique per call: the recursive
+        // guile_define() below re-defines them, so a shared "bar<N>"
+        // namespace lets a nested link clobber the parent's child
+        // symbols -- the outer cog-new-link would then rebuild a
+        // different atom than the one being defined, and die if that
+        // clobbered combination fails type validation.  Derive the
+        // child names from the parent id instead.
         for (Arity i=0; i<ary; i++) {
-            std::string osym = symb + std::to_string(i);
+            std::string osym = id + "-" + std::to_string(i);
             guile_define(osym, oset[i]);
             ss << osym << " ";
         }
@@ -560,6 +569,11 @@ Type AtomSpaceBenchmark::randomType(Type t)
     // TypeChoice::analyze/make_interval cast children to NumberNode
     // without null checks, so random data segfaults deep inside the
     // signature machinery -- an exception cannot be caught there.
+    // The PresentLink family (PRESENT_LINK, and its subtypes ABSENT_LINK
+    // and ALWAYS_LINK) is skipped as well: AlwaysLink slips past the C++
+    // add-time validation (its child-closed check is skipped for that
+    // type), so it can end up in the atomspace, but scheme's cog-new-link
+    // refuses to re-create it, which kills the guile benchmark paths.
     do {
         candidateType = ATOM + randomGenerator->randint(numberOfTypes - ATOM - 1);
     } while (!nameserver().isA(candidateType, t) or
@@ -568,6 +582,7 @@ Type AtomSpaceBenchmark::randomType(Type t)
         nameserver().isA(candidateType, FOREIGN_AST) or
         nameserver().isA(candidateType, FREE_LINK) or
         nameserver().isA(candidateType, INTERVAL_LINK) or
+        nameserver().isA(candidateType, PRESENT_LINK) or
         nameserver().isA(candidateType, SCOPE_LINK) or
         nameserver().isA(candidateType, TYPE_CHOICE) or
         nameserver().isA(candidateType, UNIQUE_LINK) or
@@ -1119,6 +1134,10 @@ timepair_t AtomSpaceBenchmark::bm_getValue()
 #if HAVE_GUILE
     case BENCH_SCM: {
         std::string gsa[Nclock];
+        // Bind the benchmark value key in scheme once.  valueKey is a
+        // PredicateNode "tv", so cog-new-node gives back the very same
+        // atom (content-addressed dedup).
+        guile_define(BM_VALUE_KEY, valueKey);
         for (unsigned int i=0; i<Nclock; i++)
         {
             std::ostringstream ss;
@@ -1129,7 +1148,7 @@ timepair_t AtomSpaceBenchmark::bm_getValue()
             for (unsigned int j=0; j<Nloops; j++) {
                 std::string bar = symb + std::to_string(i*Nloops + j);
                 guile_define(bar, h);
-                ss << "(cog-tv " << bar << ")\n";
+                ss << "(cog-value " << bar << " " << BM_VALUE_KEY << ")\n";
                 h = getRandomHandle();
             }
             std::string lbl = GUILE_FUNB;
@@ -1199,6 +1218,8 @@ timepair_t AtomSpaceBenchmark::bm_setValue()
 #if HAVE_GUILE
     case BENCH_SCM: {
         std::string gsa[Nclock];
+        // Bind the benchmark value key in scheme once; see bm_getValue.
+        guile_define(BM_VALUE_KEY, valueKey);
         for (unsigned int i=0; i<Nclock; i++)
         {
             std::ostringstream ss;
@@ -1211,8 +1232,8 @@ timepair_t AtomSpaceBenchmark::bm_setValue()
             for (unsigned int j=0; j<Nloops; j++) {
                 std::string bar = symb + std::to_string(i*Nloops + j);
                 guile_define(bar, h);
-                ss << "(cog-set-tv! " << bar
-                   << "   (cog-new-stv " << strength << " " << cnf << ")"
+                ss << "(cog-set-value! " << bar << " " << BM_VALUE_KEY
+                   << "   (cog-new-value 'FloatValue " << strength << " " << cnf << ")"
                    << ")\n";
                 h = getRandomHandle();
                 strength = randomGenerator->randfloat();
