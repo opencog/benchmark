@@ -53,6 +53,9 @@ class AtomSpaceBenchmark
 #endif
 #if HAVE_CYTHON
     PythonEval* pyev;
+    // Size of the built atomspace population the python cases measure
+    // on; set in the python setup, used to draw random atom indices.
+    size_t pyAtomCount;
 #endif
 
     MT19937RandGen* randomGenerator;
