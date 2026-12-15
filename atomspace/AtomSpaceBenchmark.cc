@@ -422,6 +422,19 @@ void AtomSpaceBenchmark::doBenchmark(const std::string& methodName,
 // A totally bogus value for no particular reason
 #define UUID_PAD 1000
 
+// The methods below measure C++-only machinery: pointerCast is a
+// C++-only micro-op, and push_back/emplace_back/reserve measure
+// HandleVector operations that have no scheme/python counterpart.
+// Under the python flag (-c) they neither run nor report results.
+static bool not_applicable_to_python(const std::string& name)
+{
+    static const char* names[] = {"pointerCast", "push_back",
+        "push_back_reserve", "emplace_back", "emplace_back_reserve", "reserve"};
+    for (const char* n : names)
+        if (name == n) return true;
+    return false;
+}
+
 void AtomSpaceBenchmark::startBenchmark(int numThreads)
 {
     cout << "OpenCog Atomspace Benchmark - " << VERSION_STRING << "\n";
@@ -444,6 +457,12 @@ void AtomSpaceBenchmark::startBenchmark(int numThreads)
     if (showTypeSizes) printTypeSizes();
 
     for (unsigned int i = 0; i < methodNames.size(); i++) {
+#if HAVE_CYTHON
+        // Inapplicable methods are skipped before any setup or build,
+        // so under -c they neither run nor report.
+        if (BENCH_PYTHON == testKind && not_applicable_to_python(methodNames[i]))
+            continue;
+#endif
         UUID_begin = 1;
         UUID_end = tlbuf.size() + UUID_PAD;
         asp = createAtomSpace();
@@ -460,10 +479,13 @@ void AtomSpaceBenchmark::startBenchmark(int numThreads)
         // outside of the measured window: a value key (PredicateNode
         // "tv", the same content as the C++ valueKey), and
         // baseNclock nodes each carrying the benchmark FloatValue,
-        // mirroring what buildAtomSpace() does for the C++ path.
+        // mirroring what buildAtomSpace() does for the C++ path; a
+        // ring of ListLinks over those nodes, so the incoming/outgoing
+        // cases measure non-empty sets; and _p, the child-pair counter
+        // used by the addLink case.
         // doBenchmark() gives the python path Nclock = baseNclock
         // (the guile-only "Nclock /= 100" does not apply to python),
-        // so bench_atoms[i] is always in range.
+        // so bench_atoms[i] and link_atoms[i] are always in range.
         //
         // Python errors do not throw out of PythonEval::eval(); they
         // set the evaluator's error state, checked here the same way
@@ -478,7 +500,11 @@ void AtomSpaceBenchmark::startBenchmark(int numThreads)
                << "\"bench node \" + str(_i)) for _i in range("
             << baseNclock << ")]\n"
             << "for _a in bench_atoms: "
-               "aspace.set_value(_a, vkey, FloatValue([1.0, 0.0]))\n";
+               "aspace.set_value(_a, vkey, FloatValue([1.0, 0.0]))\n"
+            << "link_atoms = [aspace.add_link(types.ListLink, "
+               << "[bench_atoms[_i], bench_atoms[(_i + 1) % "
+            << baseNclock << "]]) for _i in range(" << baseNclock << ")]\n"
+            << "_p = 0\n";
         pyev->eval(dss.str());
         if (pyev->eval_error())
         {
@@ -760,24 +786,21 @@ clock_t AtomSpaceBenchmark::makeRandomLinks()
     switch (testKind) {
 #if HAVE_CYTHON
     case BENCH_PYTHON: {
+        OC_ASSERT(1 == Nloops, "Looping not supported for python");
         std::string psa[Nclock];
+        // The measured op adds a ListLink over two benchmark atoms.
+        // The child indices come from the _p counter (reset once per
+        // method by the python setup), so every eval inserts fresh,
+        // unique content -- mirroring the C++ path, which draws fresh
+        // random children on every call.  The pairs stay unique while
+        // the number of adds stays <= Nclock^2.  The type is fixed to
+        // ListLink: the random-type machinery above pre-validates
+        // against the C++ handles og[i], not against the python atoms.
+        std::ostringstream dss;
+        dss << "aspace.add_link(types.ListLink, [bench_atoms[_p // "
+            << Nclock << "], bench_atoms[_p % " << Nclock << "]]); _p += 1\n";
         for (unsigned int i = 0; i<Nclock; i++)
-        {
-            Type t = ta[i];
-            const auto& outgoing = og[i];
-            size_t arity = outgoing.size();
-
-            OC_ASSERT(1 == Nloops, "Looping not supported for python");
-            std::ostringstream dss;
-            dss << "aspace.add_link (" << t << ", [";
-            for (size_t j=0; j < arity; j++) {
-                dss << "Atom( " << &(outgoing[j]) << ", aspace)";
-                if (j < arity-1) dss  << ", ";
-            }
-            dss << " ] )\n";
-            std::string ps = dss.str();
-            psa[i] = ps;
-        }
+            psa[i] = dss.str();
         clock_t t_begin = clock();
         for (unsigned int i=0; i<Nclock; i++)
             pyev->eval(psa[i]);
@@ -965,22 +988,29 @@ timepair_t AtomSpaceBenchmark::bm_rmAtom()
     switch (testKind) {
 #if HAVE_CYTHON
     case BENCH_PYTHON: {
+        OC_ASSERT(1 == Nloops, "Looping not supported for python");
+        // Mirror the C++ path: every call gets a fresh batch of
+        // removable atoms -- removal requires no incoming set, and
+        // these ConceptNodes are referenced by nothing.  The batch is
+        // created here, outside of the measured window; the previous
+        // call's batch was removed, so the names are free again and
+        // this one is fresh content.
+        std::ostringstream dss;
+        dss << "doomed = [aspace.add_node(types.ConceptNode, \"doomed \" + str(_d))"
+            << " for _d in range(" << Nclock << ")]\n";
+        pyev->eval(dss.str());
+        if (pyev->eval_error())
+        {
+            cerr << "Python removeAtom setup failed:\n"
+                 << pyev->get_error_string() << endl;
+            exit(1);
+        }
         std::string psa[Nclock];
         for (unsigned int i=0; i<Nclock; i++)
         {
-            Handle h = hs[i];
-            std::ostringstream dss;
-            for (unsigned int i=0; i<Nloops; i++) {
-                dss << "aspace.remove(Atom(" << &h << ", aspace))\n";
-                h = getRandomHandle();
-                // XXX FIXME --- this may have trouble finding anything if
-                // Nloops is bigger than the number of links in the atomspace !
-                while (0 < h->getIncomingSetSize()) {
-                    h = getRandomHandle();
-                }
-            }
-            std::string ps = dss.str();
-            psa[i] = ps;
+            std::ostringstream sss;
+            sss << "aspace.remove(doomed[" << i << "])\n";
+            psa[i] = sss.str();
         }
         clock_t t_begin = clock();
         for (unsigned int i=0; i<Nclock; i++)
@@ -1063,15 +1093,15 @@ timepair_t AtomSpaceBenchmark::bm_getType()
     switch (testKind) {
 #if HAVE_CYTHON
     case BENCH_PYTHON: {
+        OC_ASSERT(1 == Nloops, "Looping not supported for python");
         std::string psa[Nclock];
         for (unsigned int i=0; i<Nclock; i++)
         {
-            Handle h = hs[i];
             std::ostringstream dss;
-            for (unsigned int i=0; i<Nloops; i++) {
-                dss << "type = Atom(" << &h << ", aspace)" << ".type\n";
-                h = getRandomHandle();
-            }
+            // The .type property reads the atom's type through the
+            // bindings; the atoms are prepared in the python setup
+            // (startBenchmark).
+            dss << "bench_atoms[" << i << "].type\n";
             std::string ps = dss.str();
             psa[i] = ps;
         }
@@ -1316,9 +1346,11 @@ timepair_t AtomSpaceBenchmark::bm_getIncomingSet()
         std::string psa[Nclock];
         for (unsigned int i=0; i<Nclock; i++)
         {
-            Handle h = hs[i];
             std::ostringstream dss;
-            dss << "incoming = Atom(" << &h << ", aspace).incoming\n";
+            // .incoming builds the python wrapper list for the atom's
+            // incoming set; each benchmark atom sits in two of the
+            // setup ListLinks, so the set is non-empty.
+            dss << "bench_atoms[" << i << "].incoming\n";
             std::string ps = dss.str();
             psa[i] = ps;
         }
@@ -1383,7 +1415,24 @@ timepair_t AtomSpaceBenchmark::bm_getIncomingSetSize()
     switch (testKind) {
 #if HAVE_CYTHON
     case BENCH_PYTHON: {
-        return timepair_t(0,0);
+        OC_ASSERT(1 == Nloops, "Looping not supported for python");
+        std::string psa[Nclock];
+        for (unsigned int i=0; i<Nclock; i++)
+        {
+            std::ostringstream dss;
+            // The bindings have no incoming-set-size call; len() over
+            // the incoming-set property is the closest public
+            // equivalent.  Note it also builds the wrapper list, so
+            // it is slightly heavier than the C++ integer-only query.
+            dss << "len(bench_atoms[" << i << "].incoming)\n";
+            std::string ps = dss.str();
+            psa[i] = ps;
+        }
+        clock_t t_begin = clock();
+        for (unsigned int i=0; i<Nclock; i++)
+            pyev->eval(psa[i]);
+        clock_t time_taken = clock() - t_begin;
+        return timepair_t(time_taken,0);
     }
 #endif /* HAVE_CYTHON */
 #if HAVE_GUILE
@@ -1465,9 +1514,11 @@ timepair_t AtomSpaceBenchmark::bm_getOutgoingSet()
         std::string psa[Nclock];
         for (unsigned int i=0; i<Nclock; i++)
         {
-            Handle h = hs[i];
             std::ostringstream dss;
-            dss << "out = Atom(" << &h << ", aspace).out\n";
+            // .out yields a link's outgoing set; the link_atoms are
+            // the setup's ListLinks over the benchmark atoms, so the
+            // set is non-empty.
+            dss << "link_atoms[" << i << "].out\n";
             std::string ps = dss.str();
             psa[i] = ps;
         }
