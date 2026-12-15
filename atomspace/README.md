@@ -4,8 +4,7 @@ This tool was developed by Joel Pitt, in order to assess the impact
 of design changes to the AtomSpace API.  The goal is to report the
 performance of specific AtomSpace operations, such as the creation
 and deletion of Nodes and Links, as well as the setting and getting
-of TruthValues, as well as other operations (fetch of Incoming Set,
-etc.)
+of Values, as well as other operations (fetch of Incoming Set, etc.)
 
 This tool measures C++, guile and python performance.
 
@@ -25,7 +24,7 @@ It will run and measure the speed of the addLink method 10,000 times
 AtomSpace (`-S 100`) so that you can assess how performance scales with
 AtomSpace size. `-k` calculates some statistics on the run times (min,
 max, mean, etc) of the specified method, and `-f` dumps the records to a
-file called addLink_benchmark.csv (the filename used is always the
+file called `addLink_benchmark.csv` (the filename used is always the
 method name appended by `_benchmark.csv`).
 
 You should see output like:
