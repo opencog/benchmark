@@ -466,52 +466,6 @@ void AtomSpaceBenchmark::startBenchmark(int numThreads)
         UUID_begin = 1;
         UUID_end = tlbuf.size() + UUID_PAD;
         asp = createAtomSpace();
-#if HAVE_CYTHON
-        pyev = new PythonEval();
-        // execute_script() insists on an atomspace to guard each eval
-        // with, so bind the benchmark's atomspace to the evaluator.
-        pyev->set_atomspace(asp);
-        // The cython bindings offer no public way to wrap a raw C++
-        // pointer, so the old trick of passing the C++ atomspace
-        // address into python ("AtomSpace(<ptr>)") and wrapping
-        // handles ("Atom(&h, aspace)") is gone.  The python cases
-        // instead run on a python-owned atomspace, prepared here,
-        // outside of the measured window: a value key (PredicateNode
-        // "tv", the same content as the C++ valueKey), and
-        // baseNclock nodes each carrying the benchmark FloatValue,
-        // mirroring what buildAtomSpace() does for the C++ path; a
-        // ring of ListLinks over those nodes, so the incoming/outgoing
-        // cases measure non-empty sets; and _p, the child-pair counter
-        // used by the addLink case.
-        // doBenchmark() gives the python path Nclock = baseNclock
-        // (the guile-only "Nclock /= 100" does not apply to python),
-        // so bench_atoms[i] and link_atoms[i] are always in range.
-        //
-        // Python errors do not throw out of PythonEval::eval(); they
-        // set the evaluator's error state, checked here the same way
-        // the scheme path checks scm->eval_error() below.  (Do not
-        // inspect the returned string: it carries captured stdout,
-        // which can pick up buffered benchmark output.)
-        std::ostringstream dss;
-        dss << "from opencog.atomspace import *\n"
-            << "aspace = AtomSpace()\n"
-            << "vkey = aspace.add_node(types.PredicateNode, \"tv\")\n"
-            << "bench_atoms = [aspace.add_node(types.ConceptNode, "
-               << "\"bench node \" + str(_i)) for _i in range("
-            << baseNclock << ")]\n"
-            << "for _a in bench_atoms: "
-               "aspace.set_value(_a, vkey, FloatValue([1.0, 0.0]))\n"
-            << "link_atoms = [aspace.add_link(types.ListLink, "
-               << "[bench_atoms[_i], bench_atoms[(_i + 1) % "
-            << baseNclock << "]]) for _i in range(" << baseNclock << ")]\n"
-            << "_p = 0\n";
-        pyev->eval(dss.str());
-        if (pyev->eval_error())
-        {
-            cerr << "Python setup failed:\n" << pyev->get_error_string() << endl;
-            exit(1);
-        }
-#endif
 #if HAVE_GUILE
         // The SchemeEval constructor is protected now; the public route
         // is the per-thread, per-atomspace singleton. It is not owned
@@ -523,13 +477,51 @@ void AtomSpaceBenchmark::startBenchmark(int numThreads)
         if (buildTestData) buildAtomSpace(atomCount, percentLinks, false);
         UUID_end = tlbuf.size() + UUID_PAD;
 
+#if HAVE_CYTHON
+        // The python setup only matters for the python runs; -g and
+        // plain -A measure without it, so their atomspace stays pure.
+        if (BENCH_PYTHON == testKind)
+        {
+            // The pool binds the evaluator to asp; it is not owned by
+            // the benchmark, so it must not be deleted here.
+            pyev = PythonEval::get_python_evaluator(asp);
+            // Prepare the benchmark data in asp: baseNclock nodes each
+            // carrying the benchmark FloatValue, a ring of ListLinks over
+            // them so the incoming/outgoing cases measure non-empty sets,
+            // the value key vkey, the atomspace wrapper aspace, and _p,
+            // the child-pair counter for the addLink case.  This runs
+            // after buildAtomSpace() on purpose: the benchmark atoms stay
+            // out of tlbuf, and the python atoms coexist with them.
+            //
+            // Python errors do not throw out of PythonEval::eval(); they
+            // set the evaluator's error state, checked here the same way
+            // the scheme path checks scm->eval_error().
+            std::ostringstream dss;
+            dss << "from opencog.atomspace import *\n"
+                << "vkey = PredicateNode(\"tv\")\n"
+                << "aspace = vkey.atomspace\n"
+                << "bench_atoms = [ConceptNode(\"bench node \" + str(_i)) "
+                   << "for _i in range(" << baseNclock << ")]\n"
+                << "for _a in bench_atoms: "
+                   "aspace.set_value(_a, vkey, FloatValue([1.0, 0.0]))\n"
+                << "link_atoms = [ListLink(bench_atoms[_i], "
+                   << "bench_atoms[(_i + 1) % " << baseNclock << "]) "
+                   << "for _i in range(" << baseNclock << ")]\n"
+                << "_p = 0\n";
+            pyev->eval(dss.str());
+            if (pyev->eval_error())
+            {
+                cerr << "Python setup failed:\n"
+                     << pyev->get_error_string() << endl;
+                exit(1);
+            }
+        }
+#endif
+
         doBenchmark(methodNames[i], methodsToTest[i]);
 
         // NOTE: no "delete scm" here -- the SchemeEval singleton is not
-        // owned by the benchmark.
-#if HAVE_CYTHON
-        delete pyev;
-#endif
+        // owned by the benchmark.  Same for the pooled PythonEval.
     }
 
     //cout << estimateOfAtomSize(Handle(2)) << endl;
@@ -1175,9 +1167,8 @@ timepair_t AtomSpaceBenchmark::bm_getValue()
         for (unsigned int i=0; i<Nclock; i++)
         {
             std::ostringstream dss;
-            // The atoms, and the value key, were prepared in the
-            // python setup in startBenchmark(); they live in the
-            // python-owned atomspace, not in the C++ one.
+            // The atoms and the value key are prepared in the python
+            // setup (startBenchmark).
             dss << "bench_atoms[" << i << "].get_value(vkey)\n";
             std::string ps = dss.str();
             psa[i] = ps;
@@ -1260,8 +1251,7 @@ timepair_t AtomSpaceBenchmark::bm_setValue()
             float strength = strg[i];
             float cnf = conf[i];
             std::ostringstream dss;
-            // See the python setup in startBenchmark(): aspace, vkey
-            // and bench_atoms live in the python-owned atomspace.
+            // See the python setup in startBenchmark.
             dss << "aspace.set_value(bench_atoms[" << i << "], vkey, "
                 << "FloatValue([" << strength << ", " << cnf << "]))\n";
             std::string ps = dss.str();
