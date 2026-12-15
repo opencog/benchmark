@@ -449,16 +449,42 @@ void AtomSpaceBenchmark::startBenchmark(int numThreads)
         asp = createAtomSpace();
 #if HAVE_CYTHON
         pyev = new PythonEval();
-        // And now ... create a Python instance of the atomspace.
-        // Pass in the raw C++ atomspace address into cython.
-        // Kind-of tacky, but I don't see any better way.
-        // (We must do this because otherwise, the benchmark would
-        // run on a different atomspace, than the one containing
-        // all the atoms.  And that would give bad results.
+        // execute_script() insists on an atomspace to guard each eval
+        // with, so bind the benchmark's atomspace to the evaluator.
+        pyev->set_atomspace(asp);
+        // The cython bindings offer no public way to wrap a raw C++
+        // pointer, so the old trick of passing the C++ atomspace
+        // address into python ("AtomSpace(<ptr>)") and wrapping
+        // handles ("Atom(&h, aspace)") is gone.  The python cases
+        // instead run on a python-owned atomspace, prepared here,
+        // outside of the measured window: a value key (PredicateNode
+        // "tv", the same content as the C++ valueKey), and
+        // baseNclock nodes each carrying the benchmark FloatValue,
+        // mirroring what buildAtomSpace() does for the C++ path.
+        // doBenchmark() gives the python path Nclock = baseNclock
+        // (the guile-only "Nclock /= 100" does not apply to python),
+        // so bench_atoms[i] is always in range.
+        //
+        // Python errors do not throw out of PythonEval::eval(); they
+        // set the evaluator's error state, checked here the same way
+        // the scheme path checks scm->eval_error() below.  (Do not
+        // inspect the returned string: it carries captured stdout,
+        // which can pick up buffered benchmark output.)
         std::ostringstream dss;
-        dss << "from atomspace import AtomSpace, types, TruthValue, Atom" << std::endl;
-        dss << "aspace = AtomSpace(" << asp << ")" << std::endl;
+        dss << "from opencog.atomspace import *\n"
+            << "aspace = AtomSpace()\n"
+            << "vkey = aspace.add_node(types.PredicateNode, \"tv\")\n"
+            << "bench_atoms = [aspace.add_node(types.ConceptNode, "
+               << "\"bench node \" + str(_i)) for _i in range("
+            << baseNclock << ")]\n"
+            << "for _a in bench_atoms: "
+               "aspace.set_value(_a, vkey, FloatValue([1.0, 0.0]))\n";
         pyev->eval(dss.str());
+        if (pyev->eval_error())
+        {
+            cerr << "Python setup failed:\n" << pyev->get_error_string() << endl;
+            exit(1);
+        }
 #endif
 #if HAVE_GUILE
         // The SchemeEval constructor is protected now; the public route
@@ -1118,9 +1144,11 @@ timepair_t AtomSpaceBenchmark::bm_getValue()
         std::string psa[Nclock];
         for (unsigned int i=0; i<Nclock; i++)
         {
-            Handle h = hs[i];
             std::ostringstream dss;
-            dss << "tv = Atom(" << &h << ", aspace).tv\n";
+            // The atoms, and the value key, were prepared in the
+            // python setup in startBenchmark(); they live in the
+            // python-owned atomspace, not in the C++ one.
+            dss << "bench_atoms[" << i << "].get_value(vkey)\n";
             std::string ps = dss.str();
             psa[i] = ps;
         }
@@ -1199,12 +1227,13 @@ timepair_t AtomSpaceBenchmark::bm_setValue()
         std::string psa[Nclock];
         for (unsigned int i=0; i<Nclock; i++)
         {
-            Handle h = hs[i];
             float strength = strg[i];
             float cnf = conf[i];
             std::ostringstream dss;
-            dss << "Atom(" << &h <<", aspace)"
-                << ".truth_value(" << strength << ", " << cnf << ")\n";
+            // See the python setup in startBenchmark(): aspace, vkey
+            // and bench_atoms live in the python-owned atomspace.
+            dss << "aspace.set_value(bench_atoms[" << i << "], vkey, "
+                << "FloatValue([" << strength << ", " << cnf << "]))\n";
             std::string ps = dss.str();
             psa[i] = ps;
         }
