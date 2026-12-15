@@ -2280,23 +2280,23 @@ agi-bio 2f723ad.
 funny measurements with:
 ./atomspace_bm -A -n 30000000
 
-                      -A
-    test         Dec 2026 funny
-    name           K-ops/sec
-    ----           ---------
-  noop              4.00e6
-  getType            517K
-  getValue            11.8K
-  setValue             4450
-  pointerCast         38.6K
-  getIncomingSet      11.0K
-  getIncomingSetSize  20.9K
-  getOutgoingSet     140K
-  addNode              1310
-  addLink -A            216
-  addLink -m            229
-  removeAtom           3570
-  getHandlesByType       0.605
+                      -A             -A
+    test         Dec 2026 funny  Jan 2025 tripper
+    name           K-ops/sec       K-ops/sec
+    ----           ---------      ---------
+  noop              4.00e6        3.43e6
+  getType            517K          262K
+  getValue            11.8K         13.7K
+  setValue             4450          2407
+  pointerCast         38.6K         20.1K
+  getIncomingSet      11.0K          7787
+  getIncomingSetSize  20.9K           ...
+  getOutgoingSet     140K           81.7K
+  addNode              1310          1462
+  addLink -A            216           262
+  addLink -m            229           331
+  removeAtom           3570          2747
+  getHandlesByType       0.605        ...
 
 Comments:
 
