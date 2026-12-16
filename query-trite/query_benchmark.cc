@@ -25,8 +25,10 @@
 #include <string>
 #include <vector>
 #include <iostream>
+#include <map>
+#include <fstream>
+#include <stdexcept>
 
-#include <opencog/util/Config.h>
 #include <opencog/util/oc_omp.h>
 #include <opencog/guile/SchemeEval.h>
 #include <opencog/atomspace/AtomSpace.h>
@@ -38,12 +40,95 @@ using namespace opencog;
 
 typedef std::chrono::high_resolution_clock::time_point TimePoint;
 
+// A minimal key=value configuration reader.  Replaces the cogutil
+// Config class, which has been removed from cogutil.  Reads
+// "key=value" lines; '#' starts a comment; whitespace around keys and
+// values, and surrounding double quotes, are stripped.
+static std::string conf_strip(const std::string& str, const char* chars)
+{
+    size_t first = str.find_first_not_of(chars);
+    if (std::string::npos == first) return std::string();
+    size_t last = str.find_last_not_of(chars);
+    return str.substr(first, last - first + 1);
+}
+
+class BenchConfig
+{
+    std::map<std::string, std::string> _table;
+
+public:
+    /// Parse the indicated file.  A missing or unopenable file is
+    /// silently ignored unless warn is true.
+    void load(const std::string& file_name, bool warn = false)
+    {
+        std::ifstream fin(file_name);
+        if (!fin.is_open())
+        {
+            if (warn) std::cerr << "can't open config file: " << file_name << std::endl;
+            return;
+        }
+
+        std::string line;
+        while (std::getline(fin, line))
+        {
+            // Discard comments.
+            size_t idx = line.find('#');
+            if (std::string::npos != idx) line.erase(idx);
+
+            // Split into name and value at the first '='.
+            idx = line.find('=');
+            if (std::string::npos == idx) continue;
+
+            std::string name = conf_strip(line.substr(0, idx), " \t\f\v\n\r");
+            std::string value = conf_strip(line.substr(idx + 1), " \t\f\v\n\r\"");
+            if (name.empty()) continue;
+            _table[name] = value;
+        }
+    }
+
+    /// Return true if the parameter exists.
+    bool has(const std::string& name) const
+    {
+        return _table.end() != _table.find(name);
+    }
+
+    /// Set the value of a given parameter.
+    void set(const std::string& name, const std::string& value)
+    {
+        _table[name] = value;
+    }
+
+    /// Return the value of a given parameter, or dfl if it is absent.
+    std::string get(const std::string& name, const std::string& dfl = "") const
+    {
+        auto pr = _table.find(name);
+        return _table.end() == pr ? dfl : pr->second;
+    }
+
+    /// Return the value of a given parameter as an integer.
+    int get_int(const std::string& name, int dfl = 0) const
+    {
+        if (!has(name)) return dfl;
+        return std::stoi(get(name));
+    }
+
+    /// Return the value of a given parameter as a boolean.
+    bool get_bool(const std::string& name, bool dfl = false) const
+    {
+        if (!has(name)) return dfl;
+        std::string value = get(name);
+        if ("true" == value) return true;
+        if ("false" == value) return false;
+        throw std::invalid_argument("invalid bool parameter: " + name + ": " + value);
+    }
+};
+
 std::string working_dir = ".";
 std::string config_file_name = DEFAULT_CONFIG_FILE_NAME;
 std::string benchmarks_to_run = "";
 int omp_number_of_threads = 1;
 
-Config configuration;
+BenchConfig configuration;
 
 void load_scheme(SchemeEval& scheme)
 {
@@ -81,16 +166,19 @@ void run_benchmark(const std::string& id)
     std::cout << "query file: " << query_file << std::endl;
     std::cout << "number of iterations: " << iterations_count << std::endl;
 
-    AtomSpace atomspace;
-    SchemeEval scheme(&atomspace);
+    AtomSpacePtr atomspace = createAtomSpace();
+    // The SchemeEval constructor is protected now; the public route is
+    // the per-thread, per-atomspace singleton. It is not owned by us,
+    // so it must not be deleted.
+    SchemeEval* scheme = SchemeEval::get_scheme_evaluator(atomspace);
     Handle query;
 
-    load_scheme(scheme);
+    load_scheme(*scheme);
 
     {
         TimePoint start = std::chrono::high_resolution_clock::now();
-        load_scheme_atomspace(scheme, atomspace_file);
-        query = load_scheme_query(scheme, query_file);
+        load_scheme_atomspace(*scheme, atomspace_file);
+        query = load_scheme_query(*scheme, query_file);
         TimePoint end = std::chrono::high_resolution_clock::now();
         if (!query) {
             std::cerr << "could not load query, stopping test" << std::endl;
@@ -104,7 +192,7 @@ void run_benchmark(const std::string& id)
         ValuePtr result;
         TimePoint start = std::chrono::high_resolution_clock::now();
         for (int iteration = 0; iteration < iterations_count; iteration++) {
-            result = query->execute(&atomspace);
+            result = query->execute(atomspace.get());
         }
         TimePoint end = std::chrono::high_resolution_clock::now();
         double duration_ms = duration_in_millis(start, end);
@@ -196,7 +284,7 @@ int main(int argc, char** argv)
         std::cerr << "could not change dir to: " << working_dir << std::endl;
         return 0;
     }
-    configuration.load(config_file_name.c_str(), false);
+    configuration.load(config_file_name, false);
     if (!benchmarks_to_run.empty()) {
         configuration.set(BENCHMARKS_TO_RUN_PROPERTY, benchmarks_to_run);
     }
