@@ -937,4 +937,28 @@ Threads: 24  speedup vs 1x = 4.9846
 Threads: 32  speedup vs 1x = 5.4558
 Threads: 48  speedup vs 1x = 6.0181
 
-----------------------
+-------------------------------------
+16 December 2026: Why bio-loop3 got slower
+
+As reported by Qwwen4 (edited down):
+Bisected cogutil+atomspace from 2022-09-11 to HEAD.  On funny, the
+2022-era code runs in 37.8 s, today's code in 60.6 s -- 1.6x slower.
+
+The culprit is a single atomspace commit:
+
+    85bcd02cca  2025-10-20  Add std::less<> support to Values.
+
+Its parent e4a3c7a81e runs in 37.1 s; the commit itself in
+62.3 s -- a 1.68x jump.  The commit (28 lines in Value.h,
+intended for UnisetValue deduplication) adds a virtual
+Value::operator< that compares by to_string(), materializing
+both operand strings per comparison, and specializes
+std::less<ValuePtr> to use it -- replacing the previous
+pointer-address ordering in ordered containers.  Hot-path
+container operations over ValuePtrs now pay string-
+materialization costs per comparison.
+
+Notes:
+- 8-thread times regressed as well (9.7 s -> 11.8 s), so the
+  apparent speedup improvement (3.8 -> 5.3) is largely an
+  artifact of the inflated 1-thread base.
