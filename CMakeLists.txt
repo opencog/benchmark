@@ -91,7 +91,6 @@ ADD_SUBDIRECTORY(atomspace)
 IF (BUILD_MICRO)
 #	ADD_SUBDIRECTORY(micro)
 ENDIF(BUILD_MICRO)
-ADD_SUBDIRECTORY(query-trite)
 
 # ===================================================================
 # Show a summary of what we got
