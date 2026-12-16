@@ -75,11 +75,6 @@ AtomSpaceBenchmark::AtomSpaceBenchmark()
     saveToFile = false;
     saveInterval = 1;
     buildTestData = false;
-    // The canonical key under which bm_getValue/bm_setValue store and
-    // fetch their FloatValue.  The old TruthValue was an implicit,
-    // always-present slot; values require a key, so pick one and use
-    // it everywhere.
-    valueKey = createNode(PREDICATE_NODE, "tv");
     doStats = false;
     testKind = BENCH_AS;
 
@@ -469,6 +464,8 @@ void AtomSpaceBenchmark::startBenchmark(int numThreads)
         UUID_begin = 1;
         UUID_end = tlbuf.size() + UUID_PAD;
         asp = createAtomSpace();
+        // Key used by bm_getValue/bm_setValue
+        valueKey = asp->add_node(PREDICATE_NODE, "tv");
 #if HAVE_GUILE
         // The SchemeEval constructor is protected now; the public route
         // is the per-thread, per-atomspace singleton. It is not owned
