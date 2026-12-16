@@ -2393,3 +2393,6 @@ Comments:
 -- The getValue might not be comparable to the old getTV, because the
    old getTV included a special hot path for stored TVs. That path is
    gone.
+
+-- The TLB broken-ness, introduced in Novermber 2018 has been fixed.
+   From here on out, addLink -A will report correct numbers.
