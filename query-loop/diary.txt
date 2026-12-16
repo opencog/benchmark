@@ -912,8 +912,29 @@ Threads: 24  speedup vs 1x = 5.5907
 Threads: 32  speedup vs 1x = 5.4945
 Threads: 48  speedup vs 1x = 5.4244
 
-By comparison the 11 July numbers were:
+By comparison the 11 Sept 2022 numbers were:
                      AMD Ryzen 9 3900X (major)  : 47.933 seconds
                      AMD Ryzen 9 3900X (major)  : 1.7072
 
 Why is it slower now? What happened?
+
+-----------------
+tripper:
+AMD Ryzen Threadripper PRO 5975WX 32-Cores
+gcc (Debian 14.2.0-19) 14.2.0
+GNU ld (GNU Binutils for Debian) 2.44
+ldd (Debian GLIBC 2.41-12+deb13u6) 2.41
+
+Triangle relations for 1 threads in 82.533 seconds
+Threads: 2  speedup vs 1x = 1.8505
+Threads: 3  speedup vs 1x = 2.5989
+Threads: 4  speedup vs 1x = 3.2662
+Threads: 6  speedup vs 1x = 4.4002
+Threads: 8  speedup vs 1x = 5.1754
+Threads: 12  speedup vs 1x = 4.5181
+Threads: 16  speedup vs 1x = 5.0233
+Threads: 24  speedup vs 1x = 4.9846
+Threads: 32  speedup vs 1x = 5.4558
+Threads: 48  speedup vs 1x = 6.0181
+
+----------------------
