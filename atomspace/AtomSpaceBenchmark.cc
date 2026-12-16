@@ -4,6 +4,7 @@
 #include <ctime>
 #include <iostream>
 #include <fstream>
+#include <memory>
 #include <sys/time.h>
 #include <sys/resource.h>
 
@@ -45,7 +46,7 @@ using std::get;
 // per method via guile_define(BM_VALUE_KEY, valueKey).
 #define BM_VALUE_KEY "bm-value-key"
 
-TLB tlbuf;
+std::unique_ptr<TLB> tlbuf;
 
 AtomSpaceBenchmark::AtomSpaceBenchmark()
 {
@@ -461,8 +462,12 @@ void AtomSpaceBenchmark::startBenchmark(int numThreads)
         if (BENCH_PYTHON == testKind && not_applicable_to_python(methodNames[i]))
             continue;
 #endif
+        // Fresh TLB per run: TLB::clear() empties the maps but does not
+        // reset the UUID pool, so a new TLB is needed to restart the
+        // UUIDs at 1.
+        tlbuf.reset(new TLB);
         UUID_begin = 1;
-        UUID_end = tlbuf.size() + UUID_PAD;
+        UUID_end = tlbuf->size() + UUID_PAD;
         asp = createAtomSpace();
         // Key used by bm_getValue/bm_setValue
         valueKey = asp->add_node(PREDICATE_NODE, "tv");
@@ -475,7 +480,7 @@ void AtomSpaceBenchmark::startBenchmark(int numThreads)
         numberOfTypes = nameserver().getNumberOfClasses();
 
         if (buildTestData) buildAtomSpace(atomCount, percentLinks, false);
-        UUID_end = tlbuf.size() + UUID_PAD;
+        UUID_end = tlbuf->size() + UUID_PAD;
 
 #if HAVE_CYTHON
         // The python setup only matters for the python runs; -g and
@@ -892,10 +897,10 @@ void AtomSpaceBenchmark::buildAtomSpace(long atomspaceSize,
         // i.e. strength 1.0, confidence 0.0 ("true, but no confidence"),
         // so carry both floats.
         asp->set_value(h, valueKey, createFloatValue(std::vector<double>{1.0, 0.0}));
-        tlbuf.addAtom(h, TLB::INVALID_UUID);
+        tlbuf->addAtom(h, TLB::INVALID_UUID);
     }
 
-    UUID_end = tlbuf.size() + UUID_PAD;
+    UUID_end = tlbuf->size() + UUID_PAD;
 
     // Add links
     if (display) cout << endl << "Adding " << atomspaceSize - nodeCount << " links " << flush;
@@ -919,10 +924,10 @@ void AtomSpaceBenchmark::buildAtomSpace(long atomspaceSize,
     for (const Handle& h : alli) {
         // Same two-float default value as for the nodes above.
         asp->set_value(h, valueKey, createFloatValue(std::vector<double>{1.0, 0.0}));
-        tlbuf.addAtom(h, TLB::INVALID_UUID);
+        tlbuf->addAtom(h, TLB::INVALID_UUID);
     }
 
-    UUID_end = tlbuf.size() + UUID_PAD;
+    UUID_end = tlbuf->size() + UUID_PAD;
     testKind = saveKind;
 }
 
@@ -1070,12 +1075,12 @@ timepair_t AtomSpaceBenchmark::bm_rmAtom()
 Handle AtomSpaceBenchmark::getRandomHandle()
 {
     size_t ranu = UUID_begin + randomGenerator->randint(UUID_end-1-UUID_begin);
-    Handle h(tlbuf.getAtom(ranu));
+    Handle h(tlbuf->getAtom(ranu));
     // operator->() can return NULL when there's no atom for the uuid,
     // because the atom was deleted in a previous pass! Dohh!
     while (NULL == h.operator->()) {
         ranu = UUID_begin + randomGenerator->randint(UUID_end-1-UUID_begin);
-        h = tlbuf.getAtom(ranu);
+        h = tlbuf->getAtom(ranu);
     }
     return h;
 }
