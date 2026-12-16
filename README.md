@@ -27,9 +27,6 @@ history, despite being deeply flawed).
 * __python__ -- Benchmarks for the python bindings to various AtomSpace
   subsystems.
 
-* __query-trite__ -- A synthetic benchmark containing some trivial
-  pattern matcher queries.
-
 * __query-links__ -- Several real-world benchmarks for performing
   complex pattern matches on a real-world natural-language dataset.
   One models an activity one might need in a parser, that of joining
