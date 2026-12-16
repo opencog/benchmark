@@ -2356,7 +2356,7 @@ funny measurements with:
     ----           ---------      ---------
   noop              4.00e6        3.43e6
   getType            517K          262K
-  getValue            11.8K         13.7K
+  getValue            12.6K         13.7K
   setValue             4450          2407
   pointerCast         38.6K         20.1K
   getIncomingSet      11.0K          7787
@@ -2390,3 +2390,6 @@ Comments:
    (About 3GB RAM vs 800MB RAM). At 3 GB, every insert random-walks
    into a table that blows out L2/L3 and the TLB, plus periodic TLB
    rehash. Thus the average per-add cost is much higher.
+-- The getValue might not be comparable to the old getTV, because the
+   old getTV included a special hot path for stored TVs. That path is
+   gone.
