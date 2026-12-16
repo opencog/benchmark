@@ -418,9 +418,6 @@ void AtomSpaceBenchmark::doBenchmark(const std::string& methodName,
     if (saveToFile) { myfile.close(); }
 }
 
-// A totally bogus value for no particular reason
-#define UUID_PAD 1000
-
 // The methods below measure C++-only machinery: pointerCast is a
 // C++-only micro-op, and push_back/emplace_back/reserve measure
 // HandleVector operations that have no scheme/python counterpart.
@@ -467,7 +464,7 @@ void AtomSpaceBenchmark::startBenchmark(int numThreads)
         // UUIDs at 1.
         tlbuf.reset(new TLB);
         UUID_begin = 1;
-        UUID_end = tlbuf->size() + UUID_PAD;
+        UUID_end = tlbuf->size() + 1;
         asp = createAtomSpace();
         // Key used by bm_getValue/bm_setValue
         valueKey = asp->add_node(PREDICATE_NODE, "tv");
@@ -480,7 +477,7 @@ void AtomSpaceBenchmark::startBenchmark(int numThreads)
         numberOfTypes = nameserver().getNumberOfClasses();
 
         if (buildTestData) buildAtomSpace(atomCount, percentLinks, false);
-        UUID_end = tlbuf->size() + UUID_PAD;
+        UUID_end = tlbuf->size() + 1;
 
 #if HAVE_CYTHON
         // The python setup only matters for the python runs; -g and
@@ -900,7 +897,7 @@ void AtomSpaceBenchmark::buildAtomSpace(long atomspaceSize,
         tlbuf->addAtom(h, TLB::INVALID_UUID);
     }
 
-    UUID_end = tlbuf->size() + UUID_PAD;
+    UUID_end = tlbuf->size() + 1;
 
     // Add links
     if (display) cout << endl << "Adding " << atomspaceSize - nodeCount << " links " << flush;
@@ -927,7 +924,7 @@ void AtomSpaceBenchmark::buildAtomSpace(long atomspaceSize,
         tlbuf->addAtom(h, TLB::INVALID_UUID);
     }
 
-    UUID_end = tlbuf->size() + UUID_PAD;
+    UUID_end = tlbuf->size() + 1;
     testKind = saveKind;
 }
 
