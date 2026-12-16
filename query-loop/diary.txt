@@ -895,3 +895,25 @@ threads   seconds   speedup
   (8-thread: 4.9380 vs 3.5178; 16-thread: 4.1919 vs 3.6943).
 - 24/32/48 threads oversubscribe the 32 hardware threads and hold
   ~4.20-4.73 -- no collapse.
+
+-------------------------------------
+Well, wtf. Old numberf for major were better. But now I am re-running
+on major and get much worse numbers:
+
+Triangle relations for 1 threads in 112.88 seconds
+Threads: 2  speedup vs 1x = 1.8998
+Threads: 3  speedup vs 1x = 2.6973
+Threads: 4  speedup vs 1x = 2.8855
+Threads: 6  speedup vs 1x = 3.5191
+Threads: 8  speedup vs 1x = 3.6800
+Threads: 12  speedup vs 1x = 4.0952
+Threads: 16  speedup vs 1x = 4.6510
+Threads: 24  speedup vs 1x = 5.5907
+Threads: 32  speedup vs 1x = 5.4945
+Threads: 48  speedup vs 1x = 5.4244
+
+By comparison the 11 July numbers were:
+                     AMD Ryzen 9 3900X (major)  : 47.933 seconds
+                     AMD Ryzen 9 3900X (major)  : 1.7072
+
+Why is it slower now? What happened?
