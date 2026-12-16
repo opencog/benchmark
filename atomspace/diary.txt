@@ -2374,3 +2374,19 @@ Comments:
 -- The getTV/setTV era has ended: those columns are replaced by
    getValue/setValue, which are effectively the same as getTV/setTV
    The code path is effectively identical, performance is too.
+-- The noop row is the baseline. It's a trivial loop with no memory
+   access, so it's essentially pure clock+IPC. Funny is only 1.17x
+   faster, which matches the clock ratio (funny 5.75 GHz boost vs.
+   tripper's Zen 3 at about 4.5 GHz, which is 1.27 faster, but only
+   if funny actually boosts during the run and maybe it didn't.)
+-- funny's per-core cache is bigger (L1d 48K + L2 1M/core vs tripper's
+   Zen 3 32K  L1d + 512K L2) → fewer misses.
+-- Zen 5's branch prediction/IPC edges Zen 3 on branchy dispatch.
+-- funny's DDR5 handles cache-miss traffic better than tripper's DDR4.
+-- addNode and addLink perf are due to the -n flag confound.
+   funny ran `-n 30M`, tripper `-n 8M`. The add* methods grow the
+   AtomSpace from the -s floor (262K Atoms default) to 30262K and 8262K
+   respectively, thus measuring an average size of 15262K and 4262K.
+   (About 3GB RAM vs 800MB RAM). At 3 GB, every insert random-walks
+   into a table that blows out L2/L3 and the TLB, plus periodic TLB
+   rehash. Thus the average per-add cost is much higher.
