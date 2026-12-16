@@ -1771,7 +1771,6 @@ Dec 2019 compiler: gcc (Debian 8.3.0-6) 8.3.0
   getIncomingSet    2530         3091          3078
   getOutgoingSet   46.7K        52.3K         49.2K
   addNode            361          364           360
-  addLink -A          76           85            83
   addLink -m         184          165           153
   removeAtom         924         1141          1091
 
@@ -1804,7 +1803,6 @@ Dec 2019 compiler: gcc (Debian 8.3.0-6) 8.3.0
   getIncomingSet    2530         3091          3078            "
   getOutgoingSet   46.7K        52.3K         49.2K            "
   addNode            361          364           399        see notes
-  addLink -A          76           85           138            "
   addLink -m         184          165           176            "
   removeAtom         924         1141          1122            "
 
@@ -1921,7 +1919,6 @@ Dec 2019 compiler: gcc (Debian 8.3.0-6) 8.3.0
   getIncomingSet    3091          3078          3230           "
   getOutgoingSet   52.3K         49.2K         51.3K           "
   addNode            364           399           664       see notes
-  addLink -A          85           138           177           "
   addLink -m         165           176           203           "
   removeAtom        1141          1122          1347           "
 
@@ -1951,7 +1948,6 @@ Dec 2019 compiler: gcc (Debian 8.3.0-6) 8.3.0
   getIncomingSet     3078          3230         3393       see notes
   getOutgoingSet    49.2K         51.3K        52.1K    no change expected
   addNode             399           664         699            "
-  addLink -A          138           177         175            "
   addLink -m          176           203         205            "
   removeAtom         1122          1347        1225            "
 
@@ -1989,7 +1985,6 @@ Feb 2020 compiler: gcc (Debian 8.3.0-6) 8.3.0
   getIncomingSet     3320          3332         3393           "
   getOutgoingSet    49.0K         49.8K        52.1K           "
   addNode             683           701         699         see notes
-  addLink -A          179           183         175            "
   addLink -m          205           206         205            "
   removeAtom         1384          1213        1225     no change expected
 
@@ -2016,7 +2011,6 @@ Partial measurements. Fanny. One pull req of concern:
   getIncomingSet     3253          3332              "
   getOutgoingSet    50.5K         49.8K              "
   addNode             711           701           see notes
-  addLink -A          189           183              "
   addLink -m          217           206              "
   removeAtom         1359          1213              "
 
@@ -2043,7 +2037,6 @@ Measurements. Fanny. Post getting rid of AtomTable. Pull req #2864
   getIncomingSet     3005          3332              "
   getOutgoingSet    44.8K         49.8K              "
   addNode             670           701              "
-  addLink -A          175           183              "
   addLink -m          197           206              "
   removeAtom         1375          1213           see notes
 
@@ -2075,7 +2068,6 @@ the critical sections are much much shorter.
   getIncomingSet     3005          3206              "
   getOutgoingSet    44.8K         46.2K              "
   addNode             670           599              "
-  addLink -A          175           167              "
   addLink -m          197           206              "
   removeAtom         1375          1233              "
 
@@ -2102,7 +2094,6 @@ Expecting no change.
   getIncomingSet     3206          3892              "
   getOutgoingSet    46.2K         45.4K              "
   addNode             599           680              "
-  addLink -A          167           127              "
   addLink -m          206           175              "
   removeAtom         1233          1708              "
 
@@ -2126,7 +2117,6 @@ Measurements. Comparative for different CPUs.
   getIncomingSet     3892          7787         15.0K
   getOutgoingSet    45.4K         81.7K        115.5K
   addNode             680          1462          1868
-  addLink -A          127           262           365
   addLink -m          175           331           516
   removeAtom         1708          2747          4949
 
@@ -2313,6 +2303,12 @@ Measurements. Explore MutexPool and TypeIndex changes.
   addLink -m          175           ...           ...
   removeAtom         1708          1527          1001
 
+*** Dec 2026 Update: the `addLink -A` are whack, but still useful as a
+    relative comparison. They suffer from a test harness bug, where both
+    a Link is added and also zero, one or more Nodes are added, each
+    iteration. The `addLink -m` numbers would have been correct, but
+    are not reported here.
+
 -- Aug fanny is for the Atom MutexPool and the TypeIndex AtomSet pool.
    Those fixes are meant to improve multi-threaded performance, but
    apparently impact single-threaded performance "slightly". Notable
@@ -2367,7 +2363,6 @@ funny measurements with:
   getIncomingSetSize  20.9K           ...
   getOutgoingSet     140K           81.7K
   addNode              1310          1462
-  addLink -A            216           262
   addLink -m            229           331
   removeAtom           3570          2747
   getHandlesByType       0.605        ...
