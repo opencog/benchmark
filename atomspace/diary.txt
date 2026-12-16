@@ -1706,34 +1706,31 @@ glibc: ldconfig -V (Debian GLIBC 2.24-11+deb9u4) 2.24
   getOutgoingSet   52.7K        46.7K        52.3K
   addNode            383          361          364
   addLink -A         135           76           85        wtf!????
-  addLink -m         ---          184          165        A hah!
+  addLink -m         135          184          165        A hah!
   removeAtom         705          924         1141
 
 addLink: two different results, based on whether the test is run with
 `./atomspace_bm -A` or with `./atomspace_bm -m addLink`.  Apparently,
 the former means that `addNode` adds lots of atoms to the atomspace,
-throwing off the `addLink` measurements. Measured distinctly, the
-expected performance increase in addLink does indeed show up.
+throwing off the `addLink` measurements. (*** Dec 2026: this explanation
+is incorrect! ***) Measured distinctly, the expected performance increase
+in addLink does indeed show up.
 
 The perf of addLink also depends strongly on the -n flag: bigger reps
 means lower numbers.
 
-*** Dec 2026 annotation. The -n dependency, and the -m dependency are
-    explained as follows. The May and Nov 2018 measures use a default
-    -n 400K, whereas May 2019 uses -n 4M. The addNode adds one Atom per
-    rep, so the 2018 addNode rates start with an AtomSpace of 262K Atoms,
-    end with 662K Atoms. The 2019 addNode measurement ends with 4262K
-    Atoms. Thus, the average size is 462K vs 2262K so almost 5x larger.
-    The addLink -A starts with the AtomSpace where addNode left it:
-    so the ending sizes are 1062K and 8262K, respectively, and the
-    average sizes are 862K and 6262K for the addLink -A measurement,
-    a difference of 7.3x larger. This explains the apparent slowdown.
-    The addLink -m measurements occur with Atomspaces of initial size
-    of 262K in all cases, and a final size of 662K and 4262K for the
-    addLink -m measurements in 2018 and 2019, respectively. The averages
-    are then 462K vs 2262K, which is why the addLink -m number for 2019
-    seems to be so disappointing! The average AtomSpace size was about
-    5x bigger in 2019.
+*** Dec 2026 annotation. The Nov 2018 and the May 2019 `addLink -A`
+    rates are just plain wrong. There is a test harness bug involving
+    TLB handling, explained in an update note to the Nov 2018 entry.
+    The `addLink -m` number is correct.
+
+    The -n dependency is explained as follows. The May 2018 and Nov 2018
+    measures use a default -n 400K, whereas May 2019 uses -n 4M. The
+    `addLink -m` adds one Atom per rep (when run with -m, but not
+    with -A, due to a bug with -A), so the 2018 `addLink-m` rates start
+    with an AtomSpace of 262K Atoms, end with 662K Atoms. The 2019
+    `addLink -m` measurement ends with 4262K Atoms. Thus, the average
+    size is 462K vs 2262K so almost 5x larger.
 
 Perf of setTruthValue also depends on the -n flag.  Why?
 
