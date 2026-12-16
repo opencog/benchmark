@@ -2,6 +2,7 @@
 Measurement results
 -------------------
 Performed on `fanny`, a circa-2015 vintage AMD Opteron 6344 (Abu Dhabi)
+See the atomspace/diary.txt to get a closer description.
 
 14 January 2020
 ---------------
@@ -841,4 +842,56 @@ This is mediocre, surprisingly so. ... Well, in retrospect, no. Turns
 out this "improvement" saves no space, due to extra required pointers.
 See notes in IncomeIndex.h for details.
 
---------------------------
+====================================================================
+15 December 2026
+
+New baseline -- funny.
+  CPU:   AMD Ryzen 9 9950X 16-Core (Zen 5, family 26 model 68),
+         16 cores / 32 threads, boost 5.75 GHz.
+  Cache: L1d 16 x 48 KiB, L1i 16 x 32 KiB, L2 16 x 1 MiB,
+         L3 64 MiB as 2 x 32 MiB -- two CCDs. Cross-CCD coherence
+         transfers are the expensive path for the shared_ptr refcount
+         atomics; relevant to the thread sweep below.
+  OS:    Ubuntu container; gcc 15.2.0; guile 3.0.11.
+  Stack: atomspace master 5830a5bc44, agi-bio 2f723ad,
+         benchmark master 47d0d78.
+
+
+$ guile -l bio-loop3.scm
+
+Dataset: 2.5M+ atoms, loaded in ~22 s (biogrid 17.3 s):
+  ConceptNode 71743, PredicateNode 5, ListLink 1154376,
+  MemberLink 88251, EvaluationLink 1116344, GeneNode 30552,
+  MoleculeNode 150083.
+
+biol-loop3 - Triangle relations for 681 genes, three sweeps merged by
+best (fastest) time per thread count; speedups computed against the
+merged 1-thread base (base rate 10.967 genes/sec)
+
+Plain run, no hugepages:
+
+threads   seconds   speedup
+-------   -------   -------
+      1    62.095    (base)
+      2    33.287    1.8654
+      3    24.368    2.5482
+      4    19.502    3.1840
+      6    14.779    4.2016
+      8    12.575    4.9380
+     12    16.103    3.8561
+     16    14.813    4.1919
+     24    13.139    4.7260
+     32    14.704    4.2230
+     48    14.780    4.2013
+
+- 1-thread 62.095 s vs fanny Aug-2025 248.69 s: ~4.0x faster
+  single-threaded on this workload.
+- The 12-thread dip (3.8561, below the 8-thread peak 4.9380) is
+  reproducible in all three sweeps (3.85-3.88), and fanny Aug-2025
+  showed the same dip (3.72). Cross-machine consistent -- a real
+  effect, not noise. Speculative: 12 threads straddles one CCD's
+  worth of cores plus SMT; cross-CCD coherence is the expensive path.
+- Funny's speedups exceed fanny's at every thread count 2..16
+  (8-thread: 4.9380 vs 3.5178; 16-thread: 4.1919 vs 3.6943).
+- 24/32/48 threads oversubscribe the 32 hardware threads and hold
+  ~4.20-4.73 -- no collapse.
