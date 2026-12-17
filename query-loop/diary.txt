@@ -940,7 +940,7 @@ Threads: 48  speedup vs 1x = 6.0181
 -------------------------------------
 16 December 2026: Why bio-loop3 got slower
 
-As reported by Qwwen4 (edited down):
+As reported by Qwen4 (edited down):
 Bisected cogutil+atomspace from 2022-09-11 to HEAD.  On funny, the
 2022-era code runs in 37.8 s, today's code in 60.6 s -- 1.6x slower.
 
@@ -962,3 +962,46 @@ Notes:
 - 8-thread times regressed as well (9.7 s -> 11.8 s), so the
   apparent speedup improvement (3.8 -> 5.3) is largely an
   artifact of the inflated 1-thread base.
+
+-----------------------------------------------------
+17 Dec 2026
+-----------
+Remeasure on funny after minimal fixes to mitigate the above issue:
+provide Atom::operator<() that compares hashes, not strings. A better
+solution would have been to redesign UnisetValue to use a
+concurrent_unordered_seet (and thus a hash table) but this is a bigger
+change as it affects the Atom inheritance hierrchy (derived classes
+like SortedValue expect the comparison operator.)
+
+funny:
+Triangle relations for 1 threads in 39.055 seconds
+Threads: 2  speedup vs 1x = 1.7504
+Threads: 3  speedup vs 1x = 2.2921
+Threads: 4  speedup vs 1x = 2.7252
+Threads: 6  speedup vs 1x = 3.4719
+Threads: 8  speedup vs 1x = 3.9063
+Threads: 12  speedup vs 1x = 2.7730
+Threads: 16  speedup vs 1x = 3.0004
+Threads: 24  speedup vs 1x = 3.6819
+Threads: 32  speedup vs 1x = 4.1690
+Threads: 48  speedup vs 1x = 4.1008
+
+I asked qwen4-35B-3ba why cpu gets eaten but performance is so low.
+Answer (and I've know this all along, but the answer is much more
+"in your face" than it has been before.)
+
+  ~61% shared_ptr/weak_ptr refcount atomics — __exchange_and_add_dispatch,
+  _M_release, _M_add_ref_copy, Handle copy/dtor, weak_ptr::lock(). The
+  sources: getIncomingSetByType copies whole incoming-set buckets (via
+  WEAKLY_DO = WP.lock() + Handle copy = 2-3 atomics per element) under a
+  shared rwlock, re-copied repeatedly during backtracking; plus GroundingMap
+  (ordered HandleMap), PatternTerm trees, vector<Handle> push_backs in
+  explore_*_branches.
+  ~5% real matching work, ~5% malloc/free, ~4-6% MutexPool rwlock slow path,
+  ~3% Handle comparisons.
+
+Wow. What is different here is that Qwen4 might actually be able to
+figure out how to fix this. I asked Claude to fix this a year ago, and
+Claude basically did not understand the problem, could not comprehend
+the overall issue. Qwen4 cuts through this like butter. Awesome. Lets
+try.
