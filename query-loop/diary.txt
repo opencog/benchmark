@@ -1000,6 +1000,27 @@ Answer (and I've know this all along, but the answer is much more
   ~5% real matching work, ~5% malloc/free, ~4-6% MutexPool rwlock slow path,
   ~3% Handle comparisons.
 
+  Why CPU climbs while speedup plateaus: every Handle copy/free is a locked
+  atomic RMW on a cache line other cores also touch. More threads → more
+  contenders per line → each atomic costs more (coherence round-trips) → the same
+  work consumes superlinearly more machine cycles: ~45 CPU-s at 1t → ~93 at 8t →
+  ~239 at 16t → ~276 at 32t. The cores are genuinely busy — executing and
+  stalling on coherence traffic — which is exactly why CPU usage tracks the
+  thread count. This is precisely what your own MutexPool comment in Atom.h
+  predicted: "The biggest stumbling block to high parallelism is not this, but
+  the std::shared_ptr<>, which uses atomics..."
+
+  Bonus findings:
+
+  - The counting phase is only ~0.5 s (~1%) — Amdahl via serial counting is not
+    the plateau.
+  - The 16t anomaly is real and reproducible (13.4-14.1 s across 10 measurements
+    — slower than 8t's 10.6 s!). It's the Ryzen 9950X's two-CCD topology: 16
+    workers spread across both chiplets pay cross-L3 coherence on every shared
+    line. Pinning 16 workers to one CCD: 8.7 s — 35% faster, and 3.4× fewer CPU-
+    seconds (~70 vs ~239), under higher host load. 32t wins because SMT loads
+    every core and aggregate throughput beats the coherence cost.
+
 Wow. What is different here is that Qwen4 might actually be able to
 figure out how to fix this. I asked Claude to fix this a year ago, and
 Claude basically did not understand the problem, could not comprehend
