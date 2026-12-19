@@ -33,12 +33,9 @@
 ; The `(opencog bioscience)` module defines GeneNode and MoleculeNode
 ; but if that is not available, just redefine it to be ConceptNode.
 ; (define Gene Concept)
-; The data edges are loaded as EdgeLinks, not EvaluationLinks.
-; EvaluationLink is a FreeLink, and so costs 120 bytes more per atom
-; (about 25% more RAM); this data is only pattern-matched, never
-; evaluated, so EdgeLink is the cheaper, correct type.  Note that the
-; matcher does not match EdgeLink's against Evaluation patterns or
-; vice-versa, so the queries must use Edge, not Evaluation.
+; The data edges are loaded as EdgeLinks. Earlier versions used
+; EvaluationLinks, butthis is now discouraged, as these are larger
+; and slowr in the AtomSpace.
 (define e Edge)
 (define l List)
 (define g Gene)

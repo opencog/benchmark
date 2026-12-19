@@ -1046,6 +1046,23 @@ Threads: 48  speedup vs 1x = 5.2776
 Measured on commit 19c4653cc338e3acdea3787c396ae3acde6c6eec
 Sat Dec 19 07:17:43 2026 +0000
 
+Do above again, with EdgeLink instead of EvaluationLink:
+Triangle relations for 1 threads in 32.228 seconds
+Threads: 2  speedup vs 1x = 1.7969
+Threads: 3  speedup vs 1x = 2.4660
+Threads: 4  speedup vs 1x = 3.0126
+Threads: 6  speedup vs 1x = 3.9180
+Threads: 8  speedup vs 1x = 3.0944
+Threads: 12  speedup vs 1x = 3.3296
+Threads: 16  speedup vs 1x = 3.7985
+Threads: 24  speedup vs 1x = 4.7868
+Threads: 32  speedup vs 1x = 5.1371
+Threads: 48  speedup vs 1x = 4.9461
+
+
+Well, that's weird -- speedup is worse, but is that because
+the base is faster? Or something else?
+
 Also run bio-loop2.scm with the old EvaluationLink data
 Triangle relations for 681 genes in 32.189 seconds
 Triangle relations for 681 genes in 34.649 seconds
@@ -1053,4 +1070,16 @@ Triangle relations for 681 genes in 38.093 seconds
 Protein expression for 12 pathways in 19.859 seconds
 Protein expression for 12 pathways in 20.456 seconds
 Protein expression for 12 pathways in 21.062 seconds
+Protein expression for 704 pathways in 773.22 seconds
 
+
+and again, bio-loop2 with EdgeLink:
+Triangle relations for 681 genes in 29.976 seconds
+Triangle relations for 681 genes in 31.762 seconds
+Triangle relations for 681 genes in 33.001 seconds
+Protein expression for 12 pathways in 16.497 seconds
+Protein expression for 12 pathways in 16.368 seconds
+Protein expression for 12 pathways in 16.402 seconds
+Protein expression for 704 pathways in 748.28 seconds
+
+-------

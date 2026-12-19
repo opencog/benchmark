@@ -105,8 +105,8 @@
 	(define (report nthreads run-time)
 		(format #t "Triangle relations for ~A threads in ~6f seconds\n"
 				nthreads run-time)
-		(format #t "Rate ~6f genes/sec Rate per thread: ~6f genes/sec\n"
-				(/ rlen run-time) (/ rlen (* run-time nthreads)))
+		(format #t "Threads ~A rate ~6f genes/sec Rate per thread: ~6f genes/sec\n"
+				nthreads (/ rlen run-time) (/ rlen (* run-time nthreads)))
 		(if (= 1 nthreads)
 			(set! base-time run-time)
 			(format #t "Threads: ~D  speedup vs 1x = ~6f\n"

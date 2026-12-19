@@ -65,7 +65,8 @@ Triangle relations for 681 genes in 187.32 seconds
 Protein expression for 12 pathways in 120.01 seconds
 ```
 The third subsection of the benchmark is an expanded version of
-the second subsection; it takes hours to run.
+the second subsection; it takes hours to run (on 2012 hardware,
+under 15 minutes on 2026 hardware)
 
 This test shows a large benefit from using Linux Huge Pages.
 Not a surprise: it's accessing a lot of memory in a very random
