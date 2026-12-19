@@ -54,7 +54,7 @@ sudo make install
 
 To run each test:
 ```
-$ guile -l bio-loop.scm
+$ guile -l bio-loop2.scm
 ```
 The above should take about 2 minutes (or less) to load the various
 datasets, providing a print after each.  It will then run two different
@@ -64,29 +64,21 @@ benchmarks three times each, printing something similar to this:
 Triangle relations for 681 genes in 187.32 seconds
 Protein expression for 12 pathways in 120.01 seconds
 ```
-The third benchmark is an expanded version of the second one; it takes
-hours to run.
+The third subsection of the benchmark is an expanded version of
+the second subsection; it takes hours to run.
 
 This test shows a large benefit from using Linux Huge Pages.
 Not a surprise: it's accessing a lot of memory in a very random
 kind of way.  Try it:
 ```
-HUGETLB_MORECORE=yes LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libhugetlbfs.so.0 guile -l bio-loop.scm
+HUGETLB_MORECORE=yes LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libhugetlbfs.so.0 guile -l bio-loop2.scm
 ```
 (Of course, be sure to correctly configure hugepages first).
 
 ## Benchmark variants
 
 There are several variants here, for exploration.
-* `bio-loop2.scm` -- same as `bio-loop.scm` above, except it uses
-  `MeetLink`s instead of `GetLink`s, thus avoiding the creation of
-  SetLink, and also it's deletion.  That is, `MeetLink`s return
-  their results in a `QueueValue` instead of a `SetLink`.
-  At this time, there is no particularly noticeable difference in
-  performance as a result of this change. Almost all CPU time is spent
-  in the pattern matcher.
-
-* `bio-loop3.scm` -- same as `bio-loop.scm` above, except it runs
+* `bio-loop3.scm` -- same as `bio-loop2.scm` above, except it runs
   a threaded version of the query, in varying numbers of threads.
   Useful for quantifying the parallelizability of the pattern matcher.
   Attention: Actual amount of parallelizability depends very strongly
@@ -96,5 +88,9 @@ There are several variants here, for exploration.
   a vast amount of contention for this increment (even if the increment
   is occurring on unrelated items: they still contend for the CPU
   atomics.) Modern CPU's handle this nicely; old CPU's do not!
+
+* `bio-loop.scm` -- same as `bio-loop2.scm` above, except it is uses
+  the now-obsolete GetLink. At the last time it was supported, it
+  ran at the same speed as bio-loop2.
 
 --------

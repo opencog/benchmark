@@ -1,5 +1,6 @@
 ;
 ; bio-loop.scm
+; Obsolete version of bio-loop2.scm
 ;
 (use-modules (srfi srfi-1))
 (use-modules (opencog) (opencog exec))

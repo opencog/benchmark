@@ -1,21 +1,14 @@
 ;
 ; bio-loop2.scm
 ;
-; Same as bio-loop.scm, but using MeetLink instead of GetLink,
-; so as to avoid both the SetLink, and it's deletion. That is,
-; MeetLink's return thier results in a QueueValue, and not in
-; a SetLink. So the code below is a cut-n-paste with some minor
-; edits to work with the Value instead of the Set.
-;
 (use-modules (srfi srfi-1))
 (use-modules (opencog) (opencog exec))
 
 (include "load-data.scm")
 
-; Shared count key for the stats blocks: cog-inc-count! was removed from
-; atomspace together with CountTruthValue; cog-inc-value! increments a
-; FloatValue under this key instead.  Created once here, at load time,
-; outside the hot loops.
+; Shared count key for the stats blocks. cog-inc-value! increments a
+; FloatValue under this key.  Created once here, at load time, outside
+; the hot loops.
 (define count-key (Predicate "count"))
 
 ; ------------------------------------------------------------------
