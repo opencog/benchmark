@@ -1026,3 +1026,22 @@ figure out how to fix this. I asked Claude to fix this a year ago, and
 Claude basically did not understand the problem, could not comprehend
 the overall issue. Qwen4 cuts through this like butter. Awesome. Lets
 try.
+
+--------
+After much churning and random fixes, things improved slightly.
+Remeasuring on funny:
+
+Triangle relations for 1 threads in 33.765 seconds
+Threads: 2  speedup vs 1x = 1.8170
+Threads: 3  speedup vs 1x = 2.5076
+Threads: 4  speedup vs 1x = 3.0515
+Threads: 6  speedup vs 1x = 3.9744
+Threads: 8  speedup vs 1x = 4.4967
+Threads: 12  speedup vs 1x = 3.6673
+Threads: 16  speedup vs 1x = 3.9955
+Threads: 24  speedup vs 1x = 4.8202
+Threads: 32  speedup vs 1x = 5.3652
+Threads: 48  speedup vs 1x = 5.2776
+
+Measured on commit 19c4653cc338e3acdea3787c396ae3acde6c6eec
+Sat Dec 19 07:17:43 2026 +0000
