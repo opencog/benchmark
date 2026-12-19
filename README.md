@@ -41,7 +41,7 @@ history, despite being deeply flawed).
   pattern. Uses the same base dataset.
 
 * __query-loop__ -- A real-world benchmark for performing a complex
-  pattern match on a real-world genome dataset. Uses EvaluationLink
+  pattern match on a real-world genome dataset. Uses EdgeLink
   in a simple/straight-forward way to represent the edges and vertices
   of a large graph (for gene/protein interactions), and then hunts
   for triangles and pentagons in that graph.

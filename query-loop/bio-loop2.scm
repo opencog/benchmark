@@ -27,11 +27,11 @@
 			; (TypedVariable (Variable "$b") (Type 'ConceptNode))
 		)
 		(And
-			(Evaluation (Predicate "interacts_with")
+			(Edge (Predicate "interacts_with")
 				(List gene (Variable "$a")))
-			(Evaluation (Predicate "interacts_with")
+			(Edge (Predicate "interacts_with")
 				(List (Variable "$a") (Variable "$b")))
-			(Evaluation (Predicate "interacts_with")
+			(Edge (Predicate "interacts_with")
 				(List gene (Variable "$b")))
 		)))
 
@@ -50,9 +50,9 @@
 		(And
 			(Member (Variable "$p1") pathway)
 			(Member (Variable "$p2") pathway)
-			(Evaluation (Predicate "expresses") (List (Variable "$g1") (Variable "$p1")))
-			(Evaluation (Predicate "expresses") (List (Variable "$g2") (Variable "$p2")))
-			(Evaluation (Predicate "interacts_with") (List (Variable "$g1") (Variable "$g2")))
+			(Edge (Predicate "expresses") (List (Variable "$g1") (Variable "$p1")))
+			(Edge (Predicate "expresses") (List (Variable "$g2") (Variable "$p2")))
+			(Edge (Predicate "interacts_with") (List (Variable "$g1") (Variable "$g2")))
 		)))
 
 ;; -----------
