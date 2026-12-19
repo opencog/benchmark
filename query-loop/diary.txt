@@ -1074,12 +1074,36 @@ Protein expression for 704 pathways in 773.22 seconds
 
 
 and again, bio-loop2 with EdgeLink:
+(this is with the old solution-stack push-pop)
 Triangle relations for 681 genes in 29.976 seconds
 Triangle relations for 681 genes in 31.762 seconds
 Triangle relations for 681 genes in 33.001 seconds
 Protein expression for 12 pathways in 16.497 seconds
 Protein expression for 12 pathways in 16.368 seconds
 Protein expression for 12 pathways in 16.402 seconds
-Protein expression for 704 pathways in 748.28 seconds
+Protein expression for 704 pathways in 717.63 seconds
+
+and again, bio-loop2 with the undo log:
+(this eliminates the solution stack, and keeps an undo log instead)
+Triangle relations for 681 genes in 19.698 seconds
+Triangle relations for 681 genes in 21.150 seconds
+Triangle relations for 681 genes in 21.927 seconds
+Protein expression for 12 pathways in 7.1612 seconds
+Protein expression for 12 pathways in 7.1911 seconds
+Protein expression for 12 pathways in 7.0848 seconds
+Protein expression for 704 pathways in 325.28 seconds
+
+and bio-loop3 with EdgeLink and undo:
+Triangle relations for 1 threads in 22.348 seconds
+Threads: 2  speedup vs 1x = 1.8462
+Threads: 3  speedup vs 1x = 2.5451
+Threads: 4  speedup vs 1x = 3.1571
+Threads: 6  speedup vs 1x = 4.0459
+Threads: 8  speedup vs 1x = 4.6644
+Threads: 12  speedup vs 1x = 3.9565
+Threads: 16  speedup vs 1x = 4.1433
+Threads: 24  speedup vs 1x = 4.3978
+Threads: 32  speedup vs 1x = 4.5568
+Threads: 48  speedup vs 1x = 4.4554
 
 -------

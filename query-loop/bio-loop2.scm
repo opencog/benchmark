@@ -155,7 +155,7 @@
 )
 
 ;; -----------
-;; The long pentagon-benchmark. This takes several hours.
+;; The long pentagon-benchmark. This takes five to fifteeen minutes.
 ;;
 (define (run-long-pentagon-benchmark)
 
@@ -173,7 +173,7 @@
 )
 
 ;; -----------
-;; The short pentagon-benchmark. This takes several minutes.
+;; The short pentagon-benchmark. This takes less than a minute.
 ;;
 (define (run-short-pentagon-benchmark)
 
@@ -202,7 +202,7 @@
 (run-short-pentagon-benchmark)
 
 (display "Will run the long pentagon benchmark once ...\n")
-(display "This takes hours...")
+(display "This takes up to a quarter hour...")
 (run-long-pentagon-benchmark)
 
 (exit)
