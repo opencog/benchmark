@@ -1045,3 +1045,12 @@ Threads: 48  speedup vs 1x = 5.2776
 
 Measured on commit 19c4653cc338e3acdea3787c396ae3acde6c6eec
 Sat Dec 19 07:17:43 2026 +0000
+
+Also run bio-loop2.scm with the old EvaluationLink data
+Triangle relations for 681 genes in 32.189 seconds
+Triangle relations for 681 genes in 34.649 seconds
+Triangle relations for 681 genes in 38.093 seconds
+Protein expression for 12 pathways in 19.859 seconds
+Protein expression for 12 pathways in 20.456 seconds
+Protein expression for 12 pathways in 21.062 seconds
+
