@@ -4,17 +4,17 @@ Pattern Matcher (Genomic) Benchmark HOWTO
 This is a "full-stack" pattern-matcher benchmark on a "real-world"
 genome/proteome/reactome dataset.
 
-It uses `EvaluationLink`'s to represent the edges and vertexes of
+It uses `EdgeLink`'s to represent the edges and vertexes of
 a graph, and then searches that graph for triangles and pentagons.
 The (labeled-) vertex and (labeled-) edge representation is
-straight-forward, just a classic use of `EvaluationLink`. The
+straight-forward, just a classic use of `EdgeLink`. The
 graph contains 250K vertexes and 1.2M edges, with most of the
 edges representing gene-gene or gene-protein interactions, although
 some of them are used to attach tags for PubMed/Entrez/UniProt id's.
 
-Edges are represented with `EvaluationLinks` as usual. For example:
+Edges are represented with `EdgeLink`s. For example:
 ```
-	EvaluationLink
+	EdgeLink
 		PredicateNode "interacts_with"
 		ListLink
 			GeneNode "GCN1"
@@ -24,9 +24,9 @@ Edges are represented with `EvaluationLinks` as usual. For example:
 One of the two benchmarks searches for triangular loops in the
 graph, specifically, those of the form
 ```
-   (Evaluation (Predicate "interacts") (List gene (Variable "$a")))
-   (Evaluation (Predicate "interacts") (List (Variable "$a") (Variable "$b"))
-   (Evaluation (Predicate "interacts") (List gene (Variable "$b")))
+   (Edge (Predicate "interacts") (List gene (Variable "$a")))
+   (Edge (Predicate "interacts") (List (Variable "$a") (Variable "$b"))
+   (Edge (Predicate "interacts") (List gene (Variable "$b")))
 ```
 where `gene` is a given gene, specified by the scientist, and `$a` and
 `$b` are two other genes that interact with it.

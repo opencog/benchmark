@@ -6,9 +6,9 @@ contains some notes about what I found.
 
 The benchmark looks for triangles of the form
 ```
-	(Evaluation (Predicate "interacts") (List gene (Variable "$a")))
-	(Evaluation (Predicate "interacts") (List (Variable "$a") (Variable "$b"))
-	(Evaluation (Predicate "interacts") (List gene (Variable "$b")))
+	(Edge (Predicate "interacts") (List gene (Variable "$a")))
+	(Edge (Predicate "interacts") (List (Variable "$a") (Variable "$b"))
+	(Edge (Predicate "interacts") (List gene (Variable "$b")))
 ```
 where `gene` is a given gene, specified by the scientist, and `$a` and
 `$b` are two other genes that interact with it.  Given the above
