@@ -12,6 +12,12 @@
 
 (include "load-data.scm")
 
+; Shared count key for the stats blocks: cog-inc-count! was removed from
+; atomspace together with CountTruthValue; cog-inc-value! increments a
+; FloatValue under this key instead.  Created once here, at load time,
+; outside the hot loops.
+(define count-key (Predicate "count"))
+
 ; ------------------------------------------------------------------
 ; Define the main benchmarking routine
 
@@ -88,8 +94,8 @@
 					(lambda (gene-pair)
 						(define gene-a (cog-outgoing-atom gene-pair 0))
 						(define gene-b (cog-outgoing-atom gene-pair 1))
-						(cog-inc-count! gene-a 1)
-						(cog-inc-count! gene-b 1))
+						(cog-inc-value! gene-a count-key 1 0)
+						(cog-inc-value! gene-b count-key 1 0))
 					result-list)
 
 				;; (format #t "Ran triangle ~A in ~6f seconds; got ~A results\n"
@@ -126,17 +132,17 @@
 				(define rlen (length result-list))
 
 				; Collect up some stats
-				(cog-inc-count! pathway rlen)
+				(cog-inc-value! pathway count-key rlen 0)
 				(for-each
 					(lambda (g-g-m-m)
 						(define gene-a (cog-outgoing-atom g-g-m-m 0))
 						(define gene-b (cog-outgoing-atom g-g-m-m 1))
 						(define prot-a (cog-outgoing-atom g-g-m-m 2))
 						(define prot-b (cog-outgoing-atom g-g-m-m 3))
-						(cog-inc-count! gene-a 1)
-						(cog-inc-count! gene-b 1)
-						(cog-inc-count! prot-a 1)
-						(cog-inc-count! prot-b 1))
+						(cog-inc-value! gene-a count-key 1 0)
+						(cog-inc-value! gene-b count-key 1 0)
+						(cog-inc-value! prot-a count-key 1 0)
+						(cog-inc-value! prot-b count-key 1 0))
 					result-list)
 
 				; (format #t "Ran path ~A in ~6f seconds; got ~A results\n"
