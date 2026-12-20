@@ -1106,4 +1106,32 @@ Threads: 24  speedup vs 1x = 4.3978
 Threads: 32  speedup vs 1x = 4.5568
 Threads: 48  speedup vs 1x = 4.4554
 
+bio-loop3, undo, and pointer hashing:
+Triangle relations for 1 threads in 22.316 seconds
+Threads: 2  speedup vs 1x = 1.8706
+Threads: 3  speedup vs 1x = 2.6388
+Threads: 4  speedup vs 1x = 3.2696
+Threads: 6  speedup vs 1x = 4.3713
+Threads: 8  speedup vs 1x = 4.9204
+Threads: 12  speedup vs 1x = 4.5915
+Threads: 16  speedup vs 1x = 4.9552
+Threads: 24  speedup vs 1x = 5.5779
+Threads: 32  speedup vs 1x = 5.8482
+Threads: 48  speedup vs 1x = 5.6765
+
+Conclusion: pointer hashing helps parallelism by minimizing
+contention for the smart pointer atomic locks. Single-process
+execution time is untouched.
+
+bio-loop2, undo, pointer-hashing:
+Triangle relations for 681 genes in 19.791 seconds
+Triangle relations for 681 genes in 20.463 seconds
+Triangle relations for 681 genes in 21.438 seconds
+Protein expression for 12 pathways in 7.1893 seconds
+Protein expression for 12 pathways in 7.4021 seconds
+Protein expression for 12 pathways in 7.2270 seconds
+Protein expression for 704 pathways in 326.35 seconds
+
+
+
 -------
