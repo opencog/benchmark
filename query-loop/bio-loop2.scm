@@ -2,7 +2,7 @@
 ; bio-loop2.scm
 ;
 (use-modules (srfi srfi-1))
-(use-modules (opencog) (opencog exec))
+(use-modules (opencog))
 
 (include "load-data.scm")
 

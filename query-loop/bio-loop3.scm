@@ -11,7 +11,7 @@
 ; various changes to make it multi-threaded.
 ;
 (use-modules (srfi srfi-1))
-(use-modules (opencog) (opencog exec))
+(use-modules (opencog))
 
 (include "load-data.scm")
 

@@ -3,7 +3,7 @@
 ; Load the genomics dataset data into the AtomSpace.
 ;
 (use-modules (srfi srfi-1))
-(use-modules (opencog) (opencog exec))
+(use-modules (opencog))
 
 ; Needeed for definition of GeneNode and MoleculeNode
 ; You can skip this by redefining these two, below.
